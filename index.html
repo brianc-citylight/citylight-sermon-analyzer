@@ -111,6 +111,9 @@
 
     /* ── TABS ── */
     .tab-row { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; gap: 4px; }
+    .thumb-alts { display:flex; gap:8px; margin:8px 0 12px; flex-wrap:wrap; }
+    .thumb-alt { width:116px; aspect-ratio:16/9; object-fit:cover; border:2px solid var(--border-light); border-radius:6px; cursor:pointer; }
+    .thumb-alt.on { border-color: var(--gold); }
     .tab-btn { padding: 10px 18px; font-size:0.825rem; font-weight: 700; border: none; background: none; color: var(--gray); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; font-family: inherit; text-transform: uppercase; letter-spacing: 0.08em; transition: color 0.15s; }
     .tab-btn:hover { color: var(--text); }
     .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
@@ -939,6 +942,7 @@
         <button class="tab-btn" onclick="switchTab('clips')">Sermon Clips</button>
         <button class="tab-btn" onclick="switchTab('devotions')">Devotions</button>
         <button class="tab-btn" onclick="switchTab('guide')">Discussion Guide</button>
+        <button class="tab-btn" onclick="switchTab('thumbnail')">Thumbnail</button>
       </div>
       <!-- Mobile tab dots indicator -->
       <div class="tab-dots" id="tabDots" style="display:none;">
@@ -947,6 +951,7 @@
         <div class="tab-dot" id="dot-2"></div>
         <div class="tab-dot" id="dot-3"></div>
         <div class="tab-dot" id="dot-4"></div>
+        <div class="tab-dot" id="dot-5"></div>
       </div>
       <div class="tab-label" id="tabLabel" style="display:none;">Sermon Summary</div>
       <!-- MOBILE SWIPE DECK WRAPPER -->
@@ -1031,6 +1036,38 @@
           <button class="btn btn-sm" onclick="copyGuide()">&#10697; Copy Text</button>
         </div>
       </div>
+
+      <!-- THUMBNAIL TAB -->
+      <div class="tab-content" id="tab-thumbnail">
+        <div class="canva-banner">
+          <p><strong>A YouTube thumbnail for this sermon.</strong><br>SermonReach finds a clear speaker photo in the video and adds the sermon title in the City Light look. Change the title or the photo if you like, then download it.</p>
+        </div>
+        <div class="ex-status" id="thumbStatus"></div>
+        <div id="thumbWarn"></div>
+        <div id="thumbEmpty" class="ex-card" style="display:none;">
+          <div class="ex-note" id="thumbEmptyMsg"></div>
+          <div class="action-row">
+            <button class="btn btn-gold" id="thumbFindBtn" onclick="thumbFindFrames()" style="width:auto; padding:9px 18px; font-size:13px;">&#9654; Find a frame</button>
+            <button class="btn btn-sm" onclick="thumbPickPhoto()">Choose a photo</button>
+          </div>
+        </div>
+        <div id="thumbStage" style="display:none;">
+          <img id="thumbPreview" alt="Thumbnail preview" style="width:100%; max-width:640px; aspect-ratio:16/9; border-radius:10px; border:1px solid var(--border-light); display:block;">
+          <div class="thumb-alts" id="thumbAlts"></div>
+          <div class="ex-card">
+            <label class="ex-lab">Headline (up to 3 lines. Type | to choose where a line breaks.)</label>
+            <input class="ex-input" id="thumbHeadline" maxlength="80" oninput="thumbHeadlineEdit(this.value)">
+            <label class="ex-lab">Move speaker left or right</label>
+            <input type="range" id="thumbNudge" min="-200" max="200" step="10" value="0" style="width:100%; accent-color:var(--gold);" oninput="thumbNudgeEdit(this.value)">
+          </div>
+          <div class="action-row">
+            <button class="btn btn-sm" id="thumbDownloadBtn" onclick="thumbDownload()">&#8595; Download JPG</button>
+            <button class="btn btn-sm" id="thumbFindBtn2" onclick="thumbFindFrames()">Find a new frame</button>
+            <button class="btn btn-sm" onclick="thumbPickPhoto()">Use my own photo</button>
+          </div>
+        </div>
+        <input type="file" id="thumbFile" accept="image/*" style="display:none;" onchange="thumbPhotoChosen(this)">
+      </div>
     </div>
 
   </div>
@@ -1085,8 +1122,8 @@ if (IS_MOBILE) {
 // -- MOBILE NAVIGATION -----------------------------------------------------
 let mobileCurrentSection = 'home';
 let mobileCurrentTab = 0;
-const TAB_NAMES = ['Sermon Summary', 'Sermon Notes Slides', 'Sermon Clips', 'Devotions', 'Discussion Guide'];
-const TAB_IDS = ['summary', 'notes', 'clips', 'devotions', 'guide'];
+const TAB_NAMES = ['Sermon Summary', 'Sermon Notes Slides', 'Sermon Clips', 'Devotions', 'Discussion Guide', 'Thumbnail'];
+const TAB_IDS = ['summary', 'notes', 'clips', 'devotions', 'guide', 'thumbnail'];
 
 function mobileNav(section) {
   if (!IS_MOBILE) return;
@@ -1215,6 +1252,7 @@ function setMobileTab(index) {
     b.classList.toggle('active', i === index);
   });
   setTimeout(srAutosizeAll, 0); // text boxes can only size themselves once visible
+  thumbOnTabShown(TAB_IDS[index]);
 }
 
 // City Light Church logo for the PDF header (cropped and shrunk, about 28 KB)
@@ -1474,7 +1512,7 @@ let extrasBusy = false;
 let extrasSaveTimer = null;
 let extrasNeedsDbReset = false;
 
-function resetExtras() { currentDevotions = null; currentGuide = null; extrasNeedsDbReset = true; }
+function resetExtras() { currentDevotions = null; currentGuide = null; extrasNeedsDbReset = true; resetThumb(); }
 
 function srEsc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1574,7 +1612,7 @@ async function saveExtrasNow(quiet) {
     const r = await fetch('/api/history?action=save-extras', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
-      body: JSON.stringify({ analysisId: currentAnalysisId, extras: { v: 1, devotions: currentDevotions, guide: currentGuide } })
+      body: JSON.stringify({ analysisId: currentAnalysisId, extras: { v: 1, devotions: currentDevotions, guide: currentGuide, thumbnail: thumbSaveShape() } })
     });
     if (r.ok) { if (!quiet) srSaveNote('Saved'); return; }
     const d = await r.json().catch(() => ({}));
@@ -1584,7 +1622,359 @@ async function saveExtrasNow(quiet) {
   }
 }
 
-function renderExtrasTabs() { renderDevotions(); renderGuide(); }
+function renderExtrasTabs() { renderDevotions(); renderGuide(); renderThumbTab(); }
+
+// ── THUMBNAIL (YouTube) ──
+let currentThumb = null;      // { headline, time, faceX, nudge, source: 'video' | 'photo' }
+let thumbFrames = [];         // picked frames this session: { t, faceX, small, full }
+let thumbSel = 0;
+let thumbPhoto = null;        // full size data URL of the photo in use (session only)
+let thumbImage = null;        // the finished thumbnail as a data URL
+let thumbBusy = false;
+let thumbRunId = 0;
+let thumbRestorePending = false;
+let thumbBuildTimer = null;
+let thumbSaveTimer = null;
+let thumbSaveTries = 0;
+let thumbExclude = [];
+
+function resetThumb() {
+  currentThumb = null; thumbFrames = []; thumbSel = 0; thumbPhoto = null; thumbImage = null;
+  thumbBusy = false; thumbRunId++; thumbRestorePending = false; thumbExclude = [];
+  clearTimeout(thumbBuildTimer);
+}
+function thumbSaveShape() {
+  if (!currentThumb || !currentThumb.headline) return null;
+  return { v: 1, headline: currentThumb.headline, time: currentThumb.time == null ? null : currentThumb.time,
+    faceX: currentThumb.faceX == null ? null : currentThumb.faceX, nudge: currentThumb.nudge || 0, source: currentThumb.source || 'video' };
+}
+function thumbScheduleSave() {
+  clearTimeout(thumbSaveTimer);
+  thumbSaveTries = 0;
+  thumbSaveTimer = setTimeout(thumbSaveTick, 1200);
+}
+function thumbSaveTick() {
+  // The History record may not exist yet on a brand new analysis. Wait for it.
+  if (!currentAnalysisId && thumbSaveTries < 8) { thumbSaveTries++; thumbSaveTimer = setTimeout(thumbSaveTick, 1500); return; }
+  saveExtrasNow(true);
+}
+function thumbSetStatus(msg, isErr) {
+  const el = document.getElementById('thumbStatus');
+  if (el) { el.textContent = msg || ''; el.style.color = isErr ? '#ff8a80' : ''; }
+}
+function thumbSetWarnings(list) {
+  const el = document.getElementById('thumbWarn');
+  if (!el) return;
+  el.innerHTML = (list && list.length) ? '<div class="ex-warn">' + list.map(w => '<div>' + srEsc(w) + '</div>').join('') + '</div>' : '';
+}
+function thumbVideoSource() {
+  if (selectedVideoFile) return { kind: 'file', value: selectedVideoFile };
+  if (currentSourceMode === 'upload' && currentUploadId && /^https?:/i.test(currentUploadId)) return { kind: 'url', value: currentUploadId };
+  return null;
+}
+function thumbHeadlineDefault() { return (sermonTitle || '').trim() || 'SERMON'; }
+
+function renderThumbTab() {
+  const stage = document.getElementById('thumbStage');
+  const empty = document.getElementById('thumbEmpty');
+  if (!stage || !empty) return;
+  const hasImg = !!thumbImage;
+  stage.style.display = hasImg ? '' : 'none';
+  const showEmpty = !hasImg && !thumbBusy;
+  empty.style.display = showEmpty ? '' : 'none';
+  if (showEmpty) {
+    const noVideo = !thumbVideoSource();
+    let msg;
+    if (thumbRestorePending && currentThumb) msg = noVideo ? 'Your thumbnail headline is saved, but the picture is not stored. Choose a photo to build it again.' : 'Your thumbnail headline is saved. The picture rebuilds when this tab opens, or you can choose a photo.';
+    else if (noVideo) msg = 'This sermon has no video file, so SermonReach cannot pull a frame. Choose a photo of the speaker and it will build the thumbnail.';
+    else msg = 'Ready to build. SermonReach will look through the sermon for a good moment.';
+    document.getElementById('thumbEmptyMsg').textContent = msg;
+    document.getElementById('thumbFindBtn').style.display = noVideo ? 'none' : '';
+  }
+  const hl = document.getElementById('thumbHeadline');
+  if (hl && currentThumb && document.activeElement !== hl) hl.value = currentThumb.headline || '';
+  const nd = document.getElementById('thumbNudge');
+  if (nd && currentThumb) nd.value = currentThumb.nudge || 0;
+  const pv = document.getElementById('thumbPreview');
+  if (pv && thumbImage) pv.src = thumbImage;
+  const alts = document.getElementById('thumbAlts');
+  if (alts) {
+    alts.innerHTML = thumbFrames.length > 1 && currentThumb && currentThumb.source === 'video'
+      ? thumbFrames.map((f, i) => '<img class="thumb-alt' + (i === thumbSel ? ' on' : '') + '" src="' + f.small + '" alt="Frame option ' + (i + 1) + '" onclick="thumbChooseFrame(' + i + ')">').join('')
+      : '';
+  }
+  const dl = document.getElementById('thumbDownloadBtn');
+  if (dl) dl.disabled = !hasImg || thumbBusy;
+}
+
+function thumbOnTabShown(tab) {
+  if (tab !== 'thumbnail') return;
+  if (thumbRestorePending && !thumbBusy) { thumbRestorePending = false; thumbRebuildSaved(); }
+}
+
+// Starts on its own after a fresh analysis
+function thumbAutoStart() {
+  currentThumb = { headline: thumbHeadlineDefault(), time: null, faceX: null, nudge: 0, source: 'video' };
+  renderThumbTab();
+  if (thumbVideoSource()) thumbFindFrames(); else thumbSetStatus('');
+}
+
+function thumbParseWindows() {
+  const wins = [];
+  (currentQuestions || []).forEach(q => {
+    if (!q || !q.timestamp || q.timestamp === 'NONE') return;
+    try { const [s, e] = timestampToSeconds(q.timestamp); if (isFinite(s) && isFinite(e) && e > s) wins.push([s, e]); } catch (e) {}
+  });
+  if (currentCustomQ && currentCustomQ.timestamp && currentCustomQ.timestamp !== 'NONE') {
+    try { const [s, e] = timestampToSeconds(currentCustomQ.timestamp); if (e > s) wins.push([s, e]); } catch (e) {}
+  }
+  return wins;
+}
+
+function thumbSeek(v, t) {
+  return new Promise((resolve, reject) => {
+    let to;
+    const onSeeked = () => { clearTimeout(to); v.removeEventListener('seeked', onSeeked); resolve(); };
+    to = setTimeout(() => { v.removeEventListener('seeked', onSeeked); reject(new Error('seek timeout')); }, 12000);
+    v.addEventListener('seeked', onSeeked);
+    v.currentTime = t;
+  });
+}
+function thumbOpenVideo(src) {
+  return new Promise((resolve, reject) => {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    let objUrl = null;
+    if (src.kind === 'file') { objUrl = URL.createObjectURL(src.value); v.src = objUrl; }
+    else { v.crossOrigin = 'anonymous'; v.src = src.value; }
+    v.onloadedmetadata = () => resolve({ v, objUrl });
+    v.onerror = () => reject(new Error('video'));
+    setTimeout(() => reject(new Error('video')), 30000);
+  });
+}
+// Small checks on a 320x180 copy: brightness, sharpness, and a signature to spot frozen stills
+function thumbMeasure(canvas) {
+  const w = 320, h = 180;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(canvas, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data;
+  const g = new Float32Array(w * h);
+  let sum = 0;
+  for (let i = 0; i < w * h; i++) { const v = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; g[i] = v; sum += v; }
+  const mean = sum / (w * h);
+  let acc = 0, acc2 = 0, n = 0;
+  for (let yy = 1; yy < h - 1; yy++) for (let xx = 1; xx < w - 1; xx++) {
+    const i = yy * w + xx;
+    const l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w];
+    acc += l; acc2 += l * l; n++;
+  }
+  const sharp = acc2 / n - (acc / n) * (acc / n);
+  const sig = [];
+  for (let yy = 0; yy < 9; yy++) for (let xx = 0; xx < 16; xx++) sig.push(g[(yy * 20 + 10) * w + xx * 20 + 10]);
+  return { mean, sharp, sig };
+}
+async function thumbCollect(src, runId) {
+  const { v, objUrl } = await thumbOpenVideo(src);
+  try {
+    const dur = v.duration;
+    if (!isFinite(dur) || dur < 20) throw new Error('video');
+    let times = [];
+    const wins = thumbParseWindows();
+    const offset = thumbExclude.length ? 1.5 : 0;
+    if (wins.length) {
+      wins.forEach(([s, e]) => {
+        const n = Math.max(2, Math.min(10, Math.round((e - s) / 4)));
+        for (let i = 0; i < n; i++) times.push(s + 1 + offset + (i + 0.5) * ((e - s - 2) / n));
+      });
+    } else {
+      const n = 40;
+      for (let i = 0; i < n; i++) times.push(4 + offset + (i + 0.5) * ((dur - 8) / n));
+    }
+    times = times.filter(t => t >= 4 && t <= dur - 4).sort((a, b) => a - b);
+    if (times.length > 60) { const k = times.length / 60; times = Array.from({ length: 60 }, (_, i) => times[Math.floor(i * k)]); }
+    const vw = v.videoWidth || 1280, vh = v.videoHeight || 720;
+    const cw = Math.min(1280, vw), ch = Math.round(cw * vh / vw);
+    const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+    const out = [];
+    let prevSig = null;
+    for (let i = 0; i < times.length; i++) {
+      if (runId !== thumbRunId) return [];
+      thumbSetStatus('Looking for a good moment... ' + (i + 1) + ' of ' + times.length);
+      try { await thumbSeek(v, times[i]); } catch (e) { continue; }
+      await new Promise(r => setTimeout(r, 60));
+      ctx.drawImage(v, 0, 0, cw, ch);
+      let m;
+      try { m = thumbMeasure(canvas); } catch (e) { throw new Error('tainted'); }
+      const frozen = prevSig && m.sig.reduce((a, b, k) => a + Math.abs(b - prevSig[k]), 0) / m.sig.length < 1.2;
+      prevSig = m.sig;
+      if (frozen || m.mean < 35 || m.mean > 215) continue;
+      if (thumbExclude.some(t => Math.abs(t - times[i]) < 6)) continue;
+      const score = Math.min(m.sharp / 150, 1) * 2 + (1 - Math.abs(m.mean - 125) / 125);
+      out.push({ t: Math.round(times[i] * 10) / 10, score, full: canvas.toDataURL('image/jpeg', 0.88) });
+    }
+    out.sort((a, b) => b.score - a.score);
+    const keep = [];
+    for (const f of out) { if (keep.every(k => Math.abs(k.t - f.t) >= 6)) keep.push(f); if (keep.length >= 10) break; }
+    return keep;
+  } finally {
+    if (objUrl) URL.revokeObjectURL(objUrl);
+    v.removeAttribute('src'); v.load();
+  }
+}
+function thumbShrink(dataUrl, width, q) {
+  return new Promise(resolve => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = Math.min(width, im.width); c.height = Math.round(im.height * c.width / im.width);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', q));
+    };
+    im.src = dataUrl;
+  });
+}
+async function thumbApi(action, body) {
+  const userId = await getCurrentUserId();
+  const r = await fetch('/api/thumbnail?action=' + action, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-id': userId || '' }, body: JSON.stringify(body)
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Thumbnail request failed');
+  return d;
+}
+
+async function thumbFindFrames() {
+  const src = thumbVideoSource();
+  if (!src) { renderThumbTab(); return; }
+  if (!currentThumb) currentThumb = { headline: thumbHeadlineDefault(), time: null, faceX: null, nudge: 0, source: 'video' };
+  const runId = ++thumbRunId;
+  thumbBusy = true; thumbSetWarnings([]); renderThumbTab();
+  document.getElementById('thumbFindBtn').disabled = true;
+  try {
+    thumbSetStatus('Opening the video...');
+    const cands = await thumbCollect(src, runId);
+    if (runId !== thumbRunId) return;
+    if (!cands.length) { thumbSetStatus('No clear speaker frame was found in the video. Choose a photo instead.', true); return; }
+    thumbSetStatus('Choosing the best moment...');
+    const small = await Promise.all(cands.map(c => thumbShrink(c.full, 640, 0.7)));
+    const res = await thumbApi('pick', { frames: cands.map((c, i) => ({ t: c.t, data: small[i] })) });
+    if (runId !== thumbRunId) return;
+    if (!res.picks || !res.picks.length) { thumbSetStatus('SermonReach could not find a clean speaker frame (no captions, slides, or crowd shots). Choose a photo instead.', true); return; }
+    thumbFrames = res.picks.map(p => ({ t: cands[p.index].t, faceX: p.faceX, small: small[p.index], full: cands[p.index].full }));
+    thumbExclude = thumbExclude.concat(thumbFrames.map(f => f.t));
+    thumbSel = 0;
+    await thumbUseFrame(0, true);
+  } catch (e) {
+    if (e && (e.message === 'video' || e.message === 'tainted')) {
+      thumbSetStatus(e.message === 'tainted'
+        ? 'The browser would not let SermonReach read frames from the stored video. Choose a photo instead.'
+        : 'This video could not be opened for frame capture. Choose a photo instead.', true);
+    } else thumbSetStatus((e && e.message) || 'Could not build the thumbnail.', true);
+  } finally {
+    if (runId === thumbRunId) { thumbBusy = false; const b = document.getElementById('thumbFindBtn'); if (b) b.disabled = false; renderThumbTab(); }
+  }
+}
+async function thumbUseFrame(i, runCheck) {
+  const f = thumbFrames[i];
+  if (!f) return;
+  thumbSel = i;
+  thumbPhoto = f.full;
+  currentThumb.source = 'video'; currentThumb.time = f.t; currentThumb.faceX = f.faceX; currentThumb.nudge = 0;
+  await thumbBuildNow(runCheck);
+}
+function thumbChooseFrame(i) { if (!thumbBusy) { thumbBusy = true; thumbUseFrame(i, true).finally(() => { thumbBusy = false; renderThumbTab(); }); } }
+
+async function thumbBuildNow(runCheck) {
+  if (!thumbPhoto || !currentThumb) return;
+  thumbSetStatus('Building the thumbnail...');
+  try {
+    const res = await thumbApi('build', { photo: thumbPhoto, headline: currentThumb.headline, faceX: currentThumb.faceX, nudge: currentThumb.nudge || 0 });
+    thumbImage = res.image;
+    thumbSetWarnings(res.meta && res.meta.warnings);
+    thumbSetStatus('');
+    renderThumbTab();
+    thumbScheduleSave();
+    if (runCheck) thumbCheckNow(res);
+  } catch (e) { thumbSetStatus(e.message || 'Could not build the thumbnail.', true); }
+}
+async function thumbCheckNow(buildRes) {
+  const myImg = thumbImage;
+  try {
+    const r = await thumbApi('check', { image: thumbImage, logoBox: buildRes.meta && buildRes.meta.logoBox });
+    if (myImg !== thumbImage) return;
+    const base = (buildRes.meta && buildRes.meta.warnings) || [];
+    thumbSetWarnings(base.concat(r.warnings || []));
+  } catch (e) { /* the check is a bonus. Ignore failures */ }
+}
+function thumbDebounceBuild() { clearTimeout(thumbBuildTimer); thumbBuildTimer = setTimeout(() => thumbBuildNow(false), 700); }
+function thumbHeadlineEdit(v) {
+  if (!currentThumb) return;
+  currentThumb.headline = v;
+  if (thumbPhoto && v.trim()) thumbDebounceBuild();
+}
+function thumbNudgeEdit(v) {
+  if (!currentThumb) return;
+  currentThumb.nudge = parseInt(v, 10) || 0;
+  if (thumbPhoto) thumbDebounceBuild();
+}
+function thumbDownload() {
+  if (!thumbImage) return;
+  const a = document.createElement('a');
+  const name = (currentThumb && currentThumb.headline || sermonTitle || 'sermon').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 60) || 'sermon';
+  a.href = thumbImage; a.download = name + '-thumbnail.jpg';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function thumbPickPhoto() { document.getElementById('thumbFile').click(); }
+async function thumbPhotoChosen(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { thumbSetStatus('Please choose an image file (JPG or PNG).', true); return; }
+  if (!currentThumb) currentThumb = { headline: thumbHeadlineDefault(), time: null, faceX: null, nudge: 0, source: 'photo' };
+  thumbBusy = true; thumbRunId++; thumbSetWarnings([]); renderThumbTab();
+  try {
+    thumbSetStatus('Reading the photo...');
+    const dataUrl = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); });
+    thumbPhoto = await thumbShrink(dataUrl, 1920, 0.9);
+    thumbFrames = []; thumbRestorePending = false;
+    currentThumb.source = 'photo'; currentThumb.time = null; currentThumb.nudge = 0; currentThumb.faceX = null;
+    thumbSetStatus('Finding the speaker...');
+    try {
+      const small = await thumbShrink(dataUrl, 640, 0.7);
+      const r = await thumbApi('pick', { frames: [{ t: null, data: small }], lenient: true });
+      if (r.picks && r.picks[0]) currentThumb.faceX = r.picks[0].faceX;
+    } catch (e) { /* place by default */ }
+    await thumbBuildNow(true);
+  } catch (e) { thumbSetStatus('Could not read that photo.', true); }
+  finally { thumbBusy = false; renderThumbTab(); }
+}
+// A sermon loaded from History: rebuild from the saved frame time when possible
+async function thumbRebuildSaved() {
+  const t = currentThumb;
+  const src = thumbVideoSource();
+  if (!t || t.source !== 'video' || t.time == null || !src) { renderThumbTab(); return; }
+  const runId = ++thumbRunId;
+  thumbBusy = true; renderThumbTab();
+  try {
+    thumbSetStatus('Rebuilding your saved thumbnail...');
+    const { v, objUrl } = await thumbOpenVideo(src);
+    try {
+      await thumbSeek(v, Math.min(t.time, Math.max(0, v.duration - 1)));
+      await new Promise(r => setTimeout(r, 60));
+      const cw = Math.min(1280, v.videoWidth || 1280), ch = Math.round(cw * (v.videoHeight || 720) / (v.videoWidth || 1280));
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      c.getContext('2d').drawImage(v, 0, 0, cw, ch);
+      thumbPhoto = c.toDataURL('image/jpeg', 0.88);   // throws if the browser blocks the stored video
+    } finally { if (objUrl) URL.revokeObjectURL(objUrl); v.removeAttribute('src'); v.load(); }
+    if (runId !== thumbRunId) return;
+    thumbFrames = []; thumbSel = 0;
+    await thumbBuildNow(false);
+  } catch (e) {
+    thumbPhoto = null;
+    thumbSetStatus('Could not reopen the stored video. Your headline is saved. Choose a photo, or try Find a new frame.', true);
+  } finally { if (runId === thumbRunId) { thumbBusy = false; renderThumbTab(); } }
+}
 
 // ── DEVOTIONS ──
 function devCardHtml(dv, i) {
@@ -2796,6 +3186,7 @@ function switchTab(tab) {
     document.getElementById('tab-'+t).classList.toggle('active', t===tab);
   });
   setTimeout(srAutosizeAll, 0);
+  thumbOnTabShown(tab);
 }
 
 function toggleTranscript() {
@@ -2997,6 +3388,7 @@ async function analyzeSermon(skipDuplicateCheck = false) {
 
       resetExtras();
       renderResults(currentQuestions, currentSlides, currentSummary);
+      thumbAutoStart();
       autoSaveAnalysis(currentUploadId, slideCount, 'upload');
 
       // Save to shared sermon library
@@ -3146,6 +3538,7 @@ async function analyzeSermon(skipDuplicateCheck = false) {
     currentSummary = rawSummary;
     resetExtras();
     renderResults(currentQuestions, currentSlides, currentSummary);
+    thumbAutoStart();
 
     // Auto-save to history
     autoSaveAnalysis(videoId, slideCount, 'youtube');
@@ -4517,6 +4910,12 @@ async function restoreAnalysis(a) {
   // Devotions and Discussion Guide (with any edits) come back with the record
   currentDevotions = (a.extras && a.extras.devotions) || null;
   currentGuide = (a.extras && a.extras.guide) || null;
+  resetThumb();
+  if (a.extras && a.extras.thumbnail && a.extras.thumbnail.headline) {
+    const st = a.extras.thumbnail;
+    currentThumb = { headline: st.headline, time: st.time == null ? null : st.time, faceX: st.faceX == null ? null : st.faceX, nudge: st.nudge || 0, source: st.source || 'video' };
+    thumbRestorePending = true;
+  }
   extrasNeedsDbReset = false;
 
   renderResults(currentQuestions, currentSlides, currentSummary);
