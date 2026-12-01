@@ -4,6 +4,8 @@
   "type": "module",
   "dependencies": {
     "@sparticuz/chromium": "^123.0.0",
-    "puppeteer-core": "^22.0.0"
+    "puppeteer-core": "^22.0.0",
+    "@napi-rs/canvas": "^0.1.65",
+    "sharp": "^0.33.5
   }
 }
