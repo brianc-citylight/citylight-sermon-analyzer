@@ -27,6 +27,9 @@ Three devotions, labeled Day 1 to Day 3, taken straight from the sermon. Each ha
 **Discussion Guide**
 An editable small group guide with the big idea, the sermon points with scripture references, discussion questions, one or two weekly applications, and a closing prayer.
 
+**Thumbnail**
+After an uploaded sermon is analyzed, SermonReach builds a 1280x720 YouTube thumbnail on its own. The browser grabs frames from the video inside the AI clip windows, drops dark, blurry, and frozen frames, and sends the best ones to Claude, which picks up to three clear shots of one speaker (no captions, lyrics, slide text, lower thirds, or congregation shots). The server then builds the image in the City Light style: blurred photo background, speaker placed right, sermon title in Anton with the last line in gold (#FCBF28), and the City Light mark bottom right. The JPG is under 2 MB. The headline defaults to the sermon title and can be edited (use `|` to choose line breaks). A slider moves the speaker, small pictures swap the frame, and Use my own photo builds from an uploaded picture. YouTube-link sermons have no video file, so they use photo upload only. The headline and chosen frame time save in `extras.thumbnail` in History; the image itself is not stored and is rebuilt when the tab opens.
+
 **PDF Downloads**
 Devotions and the Discussion Guide download as PDFs with the City Light logo, a gold rule, and page numbers. The PDFs are set so that copying and editing are turned off. This is a speed bump, not real security, because free tools can remove it. Keep the editable version in the app and share the PDF.
 
@@ -76,12 +79,14 @@ The sermon transcript is saved with each new analysis, so devotions, the guide, 
 
 ## Admin Setup Notes
 
-Run these once in the Supabase SQL editor. Devotions and guide edits will not save, and transcripts will not be stored, until they are run:
+Run these once in the Supabase SQL editor. Devotions, guide edits, and the saved thumbnail headline will not save, and transcripts will not be stored, until they are run:
 
 ```sql
 alter table sermon_analyses add column if not exists extras jsonb;
 alter table sermon_analyses add column if not exists transcript text;
 ```
+
+The Thumbnail tab needs two npm packages added to `dependencies` in `package.json`: `@napi-rs/canvas` and `sharp`. The endpoint is `api/thumbnail.js` (actions `pick`, `build`, `check`), and the font and logo are embedded in `api/_thumb/assets.js`. To rebuild a thumbnail from a sermon stored in Backblaze, the bucket's CORS rule must allow `b2_download_file_by_name` from the app's origin. Without it, History sermons fall back to photo upload.
 
 PDF downloads load the jsPDF library from jsDelivr, so the browser needs internet access for that button to work.
 
