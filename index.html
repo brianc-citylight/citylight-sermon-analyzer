@@ -532,8 +532,9 @@
     body.desktop #mobileAccountPanel { display: none !important; }
 
     /* ── DEVOTIONS AND DISCUSSION GUIDE ── */
-    .tab-row { flex-wrap: wrap; }
-    .tab-btn { padding: 10px 11px; font-size: 0.76rem; letter-spacing: 0.05em; white-space: nowrap; }
+    .tab-row { flex-wrap: nowrap; gap: 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .tab-row::-webkit-scrollbar { display: none; }
+    .tab-btn { flex: 0 0 auto; padding: 10px 7px; font-size: 0.72rem; letter-spacing: 0.03em; white-space: nowrap; }
     .ex-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
     .ex-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 0.25rem; }
     .ex-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
@@ -1626,6 +1627,16 @@ async function saveExtrasNow(quiet) {
 }
 
 function renderExtrasTabs() { renderDevotions(); renderGuide(); renderThumbTab(); }
+
+// When the tab row is too narrow and scrolls sideways, keep the chosen tab visible
+function tabRowKeepActiveInView() {
+  const row = document.querySelector('.tab-row');
+  const btn = row && row.querySelector('.tab-btn.active');
+  if (!row || !btn || row.scrollWidth <= row.clientWidth) return;
+  const left = btn.offsetLeft - 24, right = btn.offsetLeft + btn.offsetWidth + 24;
+  if (left < row.scrollLeft) row.scrollLeft = Math.max(0, left);
+  else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth;
+}
 
 // ── THUMBNAIL (YouTube) ──
 let currentThumb = null;      // { headline, time, faceX, nudge, source: 'video' | 'photo' }
@@ -3185,6 +3196,7 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-btn').forEach((b, i) => {
     b.classList.toggle('active', TAB_IDS[i] === tab);
   });
+  tabRowKeepActiveInView();
   TAB_IDS.forEach(t => {
     document.getElementById('tab-'+t).classList.toggle('active', t===tab);
   });
