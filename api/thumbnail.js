@@ -2,9 +2,14 @@
 //   POST ?action=pick   { frames: [{ t, data }] }          Claude vision ranks candidate frames
 //   POST ?action=build  { photo, headline, faceX, nudge }   composes the 1280x720 JPG
 //   POST ?action=check  { image }                           Claude vision looks at the finished thumbnail
+//   POST ?action=theme  { image }                           reads a series graphic: colors plus the closest font
+//   POST ?action=styles                                      lists the saved series styles
+//   POST ?action=style-save { name, theme }                  saves or updates a series style by name
+//   POST ?action=style-delete { id }                         deletes a saved series style
 // Frames and photos are processed in memory and never stored. Only the user's
 // headline and chosen frame time are saved, by the History extras column.
-import { compose, cleanHeadline } from './_thumb/compose.js';
+import { compose, cleanHeadline, normalizeTheme, FONT_CHOICES } from './_thumb/compose.js';
+import { extractPalette } from './_thumb/palette.js';
 
 export const config = { maxDuration: 60 };
 
@@ -80,6 +85,7 @@ async function build(req, res) {
   if (!cleanHeadline(headline)) return res.status(400).json({ error: 'Type a headline first' });
   const out = await compose({
     photo: Buffer.from(stripDataUrl(photo), 'base64'),
+    theme: req.body.theme || null,
     headline,
     faceX: typeof faceX === 'number' ? faceX : null,
     nudge: Number.isFinite(nudge) ? Math.max(-400, Math.min(400, nudge)) : 0
@@ -117,6 +123,88 @@ unwanted_text_in_photo: captions, lyrics, a name bar or slide text show in the p
   return res.status(200).json({ warnings, raw: r });
 }
 
+
+// ── Series graphic: colors from the picture, closest font from Claude ──
+async function theme(req, res, apiKey) {
+  const { image } = req.body || {};
+  if (!image) return res.status(400).json({ error: 'No image sent' });
+  const buf = Buffer.from(stripDataUrl(image), 'base64');
+  const pal = await extractPalette(buf);
+  let font = 'anton', why = '';
+  if (apiKey) {
+    try {
+      const list = Object.entries(FONT_CHOICES).map(([id, f]) => `- ${id}: ${f.label}, ${f.desc}`).join('\n');
+      const content = [
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: stripDataUrl(image) } },
+        { type: 'text', text: `This is a church sermon series graphic. Look at its main lettering (the big title words). Choose the closest match from this list of fonts:\n${list}\n\nJudge the letter shapes only: width, weight, serif or sans-serif, and mood. Reply with JSON only, in exactly this shape:\n{"font":"montserrat","why":"short reason, under 15 words"}\nIf the graphic has no lettering, choose "anton".` }
+      ];
+      const r = parseJson(await claudeVision(apiKey, content, 150));
+      if (FONT_CHOICES[r.font]) { font = r.font; why = String(r.why || '').slice(0, 120); }
+    } catch (e) { /* keep the Standard font */ }
+  }
+  const t = normalizeTheme({ bg: pal.bg, text: pal.text, accent: pal.accent, font });
+  return res.status(200).json({ theme: t, why, fontLabel: FONT_CHOICES[font].label });
+}
+
+// ── Saved series styles: one small shared table, reached with the same service key as History ──
+const dbHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': 'Bearer ' + process.env.SUPABASE_SERVICE_KEY,
+  'apikey': process.env.SUPABASE_SERVICE_KEY,
+  'Prefer': 'return=representation'
+});
+const dbUrl = p => process.env.SUPABASE_URL + '/rest/v1/series_styles' + p;
+function tableMissing(status, text) {
+  return status === 404 || /PGRST205|PGRST200|42P01|does not exist|schema cache/i.test(text || '');
+}
+function cleanStyleName(n) {
+  return String(n || '').replace(/[–—]/g, '-').replace(/\p{Extended_Pictographic}/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+}
+async function stylesList(req, res) {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY) return res.status(200).json({ styles: [], setup: true });
+  const r = await fetch(dbUrl('?select=id,name,theme&order=name.asc'), { headers: dbHeaders() });
+  if (!r.ok) {
+    const t = await r.text();
+    if (tableMissing(r.status, t)) return res.status(200).json({ styles: [], setup: true });
+    throw new Error('Could not load saved styles');
+  }
+  const rows = await r.json();
+  const styles = rows.map(x => ({ id: x.id, name: x.name, theme: normalizeTheme(x.theme) })).filter(x => x.theme);
+  return res.status(200).json({ styles });
+}
+async function styleSave(req, res) {
+  const name = cleanStyleName(req.body && req.body.name);
+  const t = normalizeTheme(req.body && req.body.theme);
+  if (!name) return res.status(400).json({ error: 'Type a name for this style first' });
+  if (!t) return res.status(400).json({ error: 'There is no style to save yet' });
+  const setupMsg = 'Saved styles are not set up yet. Run the series styles SQL in Supabase first.';
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY) return res.status(400).json({ error: setupMsg });
+  const uid = String(req.headers['x-user-id'] || '');
+  const userId = /^[0-9a-f-]{36}$/i.test(uid) ? uid : null;
+  const find = await fetch(dbUrl('?select=id&name=ilike.' + encodeURIComponent(name.replace(/[%*_]/g, ''))), { headers: dbHeaders() });
+  if (!find.ok) {
+    const tx = await find.text();
+    if (tableMissing(find.status, tx)) return res.status(400).json({ error: setupMsg });
+    throw new Error('Could not save the style');
+  }
+  const found = (await find.json())[0];
+  const row = { name, theme: t, updated_at: new Date().toISOString() };
+  const w = found
+    ? await fetch(dbUrl('?id=eq.' + found.id), { method: 'PATCH', headers: dbHeaders(), body: JSON.stringify(row) })
+    : await fetch(dbUrl(''), { method: 'POST', headers: dbHeaders(), body: JSON.stringify({ ...row, created_by: userId || null }) });
+  if (!w.ok) throw new Error('Could not save the style');
+  const saved = (await w.json())[0];
+  return res.status(200).json({ style: { id: saved.id, name: saved.name, theme: t }, updated: !!found });
+}
+async function styleDelete(req, res) {
+  const id = String((req.body && req.body.id) || '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'Unknown style' });
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY) return res.status(400).json({ error: 'Saved styles are not set up yet.' });
+  const r = await fetch(dbUrl('?id=eq.' + id), { method: 'DELETE', headers: dbHeaders() });
+  if (!r.ok) throw new Error('Could not delete the style');
+  return res.status(200).json({ ok: true });
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!req.headers['x-user-id']) return res.status(401).json({ error: 'Unauthorized' });
@@ -124,6 +212,10 @@ export default async function handler(req, res) {
   try {
     const action = req.query.action;
     if (action === 'build') return await build(req, res);
+    if (action === 'styles') return await stylesList(req, res);
+    if (action === 'style-save') return await styleSave(req, res);
+    if (action === 'style-delete') return await styleDelete(req, res);
+    if (action === 'theme') return await theme(req, res, apiKey);
     if (!apiKey) return res.status(500).json({ error: 'Anthropic API key not configured in environment variables' });
     if (action === 'pick') return await pick(req, res, apiKey);
     if (action === 'check') return await check(req, res, apiKey);
