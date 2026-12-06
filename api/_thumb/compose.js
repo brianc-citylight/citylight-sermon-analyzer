@@ -4,6 +4,7 @@
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
 import sharp from 'sharp';
 import { FONT_B64, MARK_B64 } from './assets.js';
+import { FONT_MONTSERRAT_B64, FONT_BEBAS_B64, FONT_OSWALD_B64, FONT_PLAYFAIR_B64, FONT_ARCHIVO_B64 } from './fonts.js';
 
 export const W = 1280, H = 720;
 const MARGIN = 36;          // px from the right and bottom edges to the logo
@@ -18,12 +19,64 @@ export const BRANDS = {
   city_light: { name: 'City Light Church', accent: '#FCBF28', logoWidth: 100, halo: 'auto' }
 };
 
-let fontReady = false;
-function ensureFont() {
-  if (!fontReady) {
-    GlobalFonts.register(Buffer.from(FONT_B64, 'base64'), 'Anton');
-    fontReady = true;
+// Lettering choices for series styles. All are open license fonts (SIL OFL) embedded in the function.
+// maxW is the widest a headline line may be, so wide fonts get a little more room.
+export const FONT_CHOICES = {
+  anton:      { label: 'Anton',                  desc: 'tall, heavy, condensed sans-serif (the Standard look)', maxW: 590 },
+  montserrat: { label: 'Montserrat Black',       desc: 'wide, bold, clean geometric sans-serif',               maxW: 650 },
+  bebas:      { label: 'Bebas Neue',             desc: 'tall, narrow, all-caps display sans-serif',            maxW: 590 },
+  oswald:     { label: 'Oswald Bold',            desc: 'sturdy, slightly narrow gothic sans-serif',            maxW: 610 },
+  playfair:   { label: 'Playfair Display Black', desc: 'elegant high-contrast serif',                          maxW: 620 },
+  archivo:    { label: 'Archivo Black',          desc: 'heavy, compact grotesque sans-serif',                  maxW: 620 }
+};
+const FONT_DATA = {
+  anton: FONT_B64, montserrat: FONT_MONTSERRAT_B64, bebas: FONT_BEBAS_B64,
+  oswald: FONT_OSWALD_B64, playfair: FONT_PLAYFAIR_B64, archivo: FONT_ARCHIVO_B64
+};
+const fontReady = new Set();
+const fontBufs = new Map(); // keep the font bytes alive for as long as the process runs
+const fam = id => 'SR_' + id;
+function ensureFont(id = 'anton') {
+  if (!FONT_DATA[id]) id = 'anton';
+  if (!fontReady.has(id)) {
+    const buf = Buffer.from(FONT_DATA[id], 'base64');
+    fontBufs.set(id, buf);
+    GlobalFonts.register(buf, fam(id));
+    fontReady.add(id);
   }
+}
+const capCache = {};
+function capRatio(id) {
+  if (!capCache[id]) {
+    ensureFont(id);
+    const c = createCanvas(10, 10).getContext('2d');
+    c.font = `100px ${fam(id)}`;
+    capCache[id] = c.measureText('H').actualBoundingBoxAscent / 100;
+  }
+  return capCache[id];
+}
+
+// A series style: { bg, text, accent, font }. Anything invalid means the Standard style.
+const HEX6 = /^#[0-9a-f]{6}$/i;
+export function normalizeTheme(t) {
+  if (!t || typeof t !== 'object') return null;
+  if (![t.bg, t.text, t.accent].every(c => typeof c === 'string' && HEX6.test(c))) return null;
+  return { bg: t.bg.toUpperCase(), text: t.text.toUpperCase(), accent: t.accent.toUpperCase(), font: FONT_CHOICES[t.font] ? t.font : 'anton' };
+}
+const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+export const relLum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+export const contrastRatio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const mixRgb = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const toHex = rgb => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+// Nudge a color toward white (or black on a light backdrop) until it reads at the given contrast.
+function ensureContrast(rgb, bgL, min) {
+  if (contrastRatio(relLum(rgb), bgL) >= min) return { rgb, changed: false };
+  const target = bgL < 0.4 ? [255, 255, 255] : [0, 0, 0];
+  for (let t = 0.05; t <= 1.0001; t += 0.05) {
+    const c = mixRgb(rgb, target, Math.min(t, 1));
+    if (contrastRatio(relLum(c), bgL) >= min) return { rgb: c, changed: true };
+  }
+  return { rgb: target, changed: true };
 }
 
 function hexRgb(h) {
@@ -68,16 +121,20 @@ export function splitHeadline(raw, maxLines = 3, maxChars = 13) {
   return wrapWords(words, text.length);
 }
 
-function fitFont(ctx, lines) {
-  for (let size = BASE_FONT; size > 60; size -= 4) {
-    ctx.font = `${size}px Anton`;
+// Starts at the size that gives the same capital height as Anton at 170, then steps down until it fits.
+function fitFont(ctx, lines, id = 'anton', maxW = MAX_TEXT_W) {
+  const F = fam(id);
+  const start = id === 'anton' ? BASE_FONT : Math.min(280, Math.floor(BASE_FONT * capRatio('anton') / capRatio(id)));
+  const floor = id === 'anton' ? 60 : 36;
+  for (let size = start; size > floor; size -= 4) {
+    ctx.font = `${size}px ${F}`;
     const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
     const cap = Math.round(ctx.measureText('H').actualBoundingBoxAscent);
     const total = lines.length * cap + (lines.length - 1) * LINE_GAP;
-    if (widest <= MAX_TEXT_W && total <= H - 150) return { size, cap };
+    if (widest <= maxW && total <= H - 150) return { size, cap };
   }
-  ctx.font = '60px Anton';
-  return { size: 60, cap: Math.round(ctx.measureText('H').actualBoundingBoxAscent) };
+  ctx.font = `${floor}px ${F}`;
+  return { size: floor, cap: Math.round(ctx.measureText('H').actualBoundingBoxAscent) };
 }
 
 // Horizontal alpha ramp: alpha = (x / ramp) ** 1.4, drawn as a canvas gradient.
@@ -100,10 +157,16 @@ function interp(x, xs, ys) {
  * compose({ photo: Buffer, headline: string, faceX: 0..1 | null, nudge: px })
  * faceX is the horizontal centre of the speaker's face as a fraction of the photo width.
  */
-export async function compose({ photo, headline, faceX = null, nudge = 0, brand = 'city_light' }) {
-  ensureFont();
+export async function compose({ photo, headline, faceX = null, nudge = 0, brand = 'city_light', theme = null }) {
+  const th = normalizeTheme(theme);          // null means the Standard City Light style
+  const fontId = th ? th.font : 'anton';
+  ensureFont(fontId);
+  const F = fam(fontId);
   const b = BRANDS[brand] || BRANDS.city_light;
-  const accent = hexRgb(b.accent);
+  const accent = th ? hexRgb(th.accent) : hexRgb(b.accent);
+  const bgRgb = th ? hexRgb(th.bg) : null;
+  const lightBg = !!bgRgb && relLum(bgRgb) > 0.45;
+  let effective = null;
 
   // Normalise the photo: honour EXIF rotation, cap the working size.
   const base = await sharp(photo).rotate().resize({ width: 1920, withoutEnlargement: true }).toBuffer();
@@ -128,6 +191,13 @@ export async function compose({ photo, headline, faceX = null, nudge = 0, brand 
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
   ctx.drawImage(bgImg, 0, 0, W, H);
+  if (th) {                                   // series color over the blurred backdrop
+    ctx.save();
+    ctx.globalAlpha = lightBg ? 0.86 : 0.68;
+    ctx.fillStyle = th.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
 
   // Feathered photo layer.
   const layer = createCanvas(fgW, H);
@@ -163,8 +233,8 @@ export async function compose({ photo, headline, faceX = null, nudge = 0, brand 
   // Lettering geometry.
   const lines = splitHeadline(headline);
   if (!lines.length) throw new Error('Headline is empty');
-  const { size, cap } = fitFont(ctx, lines);
-  ctx.font = `${size}px Anton`;
+  const { size, cap } = fitFont(ctx, lines, fontId, th ? FONT_CHOICES[fontId].maxW : MAX_TEXT_W);
+  ctx.font = `${size}px ${F}`;
   const total = lines.length * cap + (lines.length - 1) * LINE_GAP;
   const top = Math.floor((H - total) / 2) - 10;
   const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
@@ -176,6 +246,7 @@ export async function compose({ photo, headline, faceX = null, nudge = 0, brand 
   const y0 = textBottom - 150, y1 = textBottom - 60;
   const scrim = ctx.createImageData(W, H);
   const sd = scrim.data;
+  const scrimRgb = !bgRgb ? [0, 0, 0] : lightBg ? bgRgb : bgRgb.map(v => Math.round(v * 0.2));
   for (let y = 0; y < H; y++) {
     const edge = interp(y, [y0, y1], [edgeHi, edgeLo]);
     const fade = interp(y, [y0, y1], [fadeHi, fadeLo]);
@@ -183,15 +254,39 @@ export async function compose({ photo, headline, faceX = null, nudge = 0, brand 
     for (let x = 0; x < W; x++) {
       const t = Math.min(1, Math.max(0, (fade - x) / span));
       const a = Math.pow(t, 1.3) * 0.88;
-      sd[(y * W + x) * 4 + 3] = Math.round(a * 255);
+      const o = (y * W + x) * 4;
+      sd[o] = scrimRgb[0]; sd[o + 1] = scrimRgb[1]; sd[o + 2] = scrimRgb[2];
+      sd[o + 3] = Math.round(a * 255);
     }
   }
   const scrimCanvas = createCanvas(W, H);
   scrimCanvas.getContext('2d').putImageData(scrim, 0, 0);
   ctx.drawImage(scrimCanvas, 0, 0);
 
+  // Series colors: make sure the lettering reads against what is actually behind it.
+  const warnings = [];
+  let textRgb = th ? hexRgb(th.text) : [255, 255, 255];
+  let lastRgb = accent;
+  if (th) {
+    const rx0 = Math.max(0, TEXT_LEFT - 10), ry0 = Math.max(0, top - 10);
+    const rw0 = Math.min(W - rx0, Math.round(widest) + 30), rh0 = Math.min(H - ry0, total + 30);
+    const px0 = ctx.getImageData(rx0, ry0, rw0, rh0).data;
+    const ls = [];
+    let sum = 0;
+    for (let i = 0; i < px0.length; i += 16) { const l = relLum([px0[i], px0[i + 1], px0[i + 2]]); ls.push(l); sum += l; }
+    ls.sort((a, c) => a - c);
+    const mean = sum / ls.length;
+    const bgL = mean < 0.4 ? ls[Math.floor(ls.length * 0.85)] : ls[Math.floor(ls.length * 0.15)];
+    const t1 = ensureContrast(textRgb, bgL, 4.5);
+    textRgb = t1.rgb;
+    let changedAccent = false;
+    if (lines.length > 1) { const a1 = ensureContrast(lastRgb, bgL, 4.5); lastRgb = a1.rgb; changedAccent = a1.changed; }
+    if (t1.changed || changedAccent) warnings.push('SermonReach adjusted the series colors a little so the headline stays easy to read.');
+    effective = { bg: th.bg, text: toHex(textRgb), accent: toHex(lastRgb), font: fontId };
+  }
+
   // Lettering: no outline, a faint soft shadow only.
-  ctx.font = `${size}px Anton`;
+  ctx.font = `${size}px ${F}`;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   ctx.save();
@@ -201,7 +296,7 @@ export async function compose({ photo, headline, faceX = null, nudge = 0, brand 
   lines.forEach((line, i) => {
     const baseY = top + cap + i * (cap + LINE_GAP);
     const last = i === lines.length - 1 && lines.length > 1;
-    ctx.fillStyle = last ? `rgb(${accent.join(',')})` : '#ffffff';
+    ctx.fillStyle = last ? `rgb(${lastRgb.join(',')})` : `rgb(${textRgb.join(',')})`;
     ctx.fillText(line, TEXT_LEFT, baseY);
   });
   ctx.restore();
@@ -238,8 +333,7 @@ export async function compose({ photo, headline, faceX = null, nudge = 0, brand 
     q -= 5;
   }
 
-  const warnings = [];
-  if (size < 100) warnings.push('This headline is long, so the lettering is small. A shorter headline reads better on a phone.');
+  if (fontId === 'anton' ? size < 100 : cap < Math.round(capRatio('anton') * 100)) warnings.push('This headline is long, so the lettering is small. A shorter headline reads better on a phone.');
   if (!faceFound) warnings.push('Could not find the speaker\'s face, so the photo is placed by default. Use Move speaker if needed.');
   if (jpeg.length >= 2_000_000) warnings.push('The file is over 2 MB, which is YouTube\'s limit.');
 
@@ -247,6 +341,7 @@ export async function compose({ photo, headline, faceX = null, nudge = 0, brand 
     jpeg,
     meta: {
       lines, fontSize: size, halo, faceFound, photoShift: L, bytes: jpeg.length, quality: q,
+      theme: effective, font: fontId,
       logoBox: { x: px, y: py, w: lw, h: lh },
       textBox: { x: TEXT_LEFT, y: top, w: Math.round(widest), h: total },
       warnings
