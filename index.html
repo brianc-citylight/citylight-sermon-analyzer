@@ -456,6 +456,8 @@
     body.mobile #accountModal,
     body.mobile #helpModal { align-items: flex-end; }
     body.mobile #historyModal { padding-top: 0; align-items: flex-end; }
+    body.mobile #hist-team, body.mobile #hist-mine { width:auto; min-width:0; margin:0; min-height:44px; padding:8px 12px; font-size:13px; }
+    body.mobile #teamNote { margin:0.5rem 0.8rem !important; }
     body.mobile #historyModal > div { max-width: 100%; margin: 0; border-radius: 20px 20px 0 0; max-height: 90vh; width: 100%; }
 
     /* Mobile bottom navigation */
@@ -638,7 +640,7 @@
   <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">Thumbnail Photos</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">Click Use my own photo to pick a picture of the speaker. YouTube link sermons have no video file, so they need a photo. If a warning shows, read it before you post. The headline and frame you chose save with the sermon in History. When you load an old sermon, the picture is rebuilt when you open the tab. If the stored video cannot be opened, choose a photo.</p>
   <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1.25rem;">Thumbnail Series Style</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">The thumbnail uses the usual City Light look unless you choose a style. To match a sermon series, click Upload a series graphic. SermonReach copies the colors and the lettering style from it. Only the colors and lettering change. Your photo, the speaker position, and the logo stay the same. You can adjust the three colors and the lettering. Type a name and click Save style to reuse it on later sermons. Pick it any time from the Series style list. Click Use standard style to go back to the usual look. The style you used saves with the sermon in History.</p>
   <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">Download as PDF</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">Click Download PDF on either tab. The PDF has the City Light logo and is set so it is harder to edit or copy. It is not perfect security, so share the PDF and keep your editable version in the app. Your edits save on their own.</p>
-  <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">History and Library</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">Open the menu at the top right and click Analysis History. It keeps your last 10 sermons. Click Load to bring one back. Published This Month shows every clip posted or scheduled this month.</p>
+  <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">History and Library</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">Open the menu at the top right and click Analysis History. Team shows sermons from everyone, with who ran each one. Mine shows only yours. It keeps the last 10 sermons for each person. Click Load to open one. If you change a teammate's sermon, it saves as your own copy and theirs stays the same. Published This Month shows every clip posted or scheduled this month.</p>
   <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">Account and Team</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">Open the menu and click My Account to change your password. Click Sign Out when you are done. Admins can invite or remove people in Team Management.</p>
   <div style="margin-top:1rem;padding:0.75rem 1rem;background:var(--surface2);border:1px solid var(--gold);border-radius:10px;"><strong style="color:var(--gold);font-size:0.8rem;text-transform:uppercase;letter-spacing:0.1em;">Quick Tips</strong><ul style="margin:0.5rem 0 0 1.1rem;padding:0;font-size:0.95rem;color:var(--text-dim);line-height:1.7;"><li style="margin-bottom:0.25rem;">Create no more than 2 clips at a time.</li><li style="margin-bottom:0.25rem;">Clips must be 0:30 to 3:00 long.</li><li style="margin-bottom:0.25rem;">Over 1:30 still works, but Instagram shows it to fewer people.</li><li style="margin-bottom:0.25rem;">Once a clip is made, its timing locks. Re-creating it uses an Opus credit.</li></ul></div>
   <div style="padding-top:0.75rem;border-top:1px solid var(--border);margin-top:1rem;font-size:0.875rem;">
@@ -660,7 +662,7 @@
   <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">Discussion Guide</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">Tap Generate Discussion Guide. It is built from the sermon transcript, so paste it first if needed. You get the main points, Scripture references, questions, one or two weekly applications, and a closing prayer. Tap any text to edit it.</p>
   <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">Thumbnail</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">For an uploaded sermon, SermonReach picks a clear photo of the speaker and builds a YouTube thumbnail with the sermon title. Tap the headline to change it. Use the slider to move the speaker. Tap a small picture to try another moment. Tap Use my own photo to pick your own. Tap Download JPG when you like it. To match a sermon series, tap Upload a series graphic under Series style. It copies the colors and lettering. Tap Save style to reuse it later, or Use standard style to go back. YouTube link sermons need a photo.</p>
   <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">Download as PDF</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">Tap Download PDF on either tab. The PDF has the City Light logo and is set so it is harder to edit or copy. Your edits save on their own.</p>
-  <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">History</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">Tap History in the bottom bar. It keeps your last 10 sermons. Tap Load to bring one back.</p>
+  <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">History</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">Tap History in the bottom bar. Team shows sermons from everyone. Mine shows only yours. It keeps the last 10 sermons for each person. Tap Load to open one. If you change a teammate's sermon, it saves as your own copy and theirs stays the same.</p>
   <span style="display:block;background:rgba(201,168,76,0.15);border-left:3px solid var(--gold);color:var(--gold);font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;padding:7px 12px;border-radius:0 6px 6px 0;margin-bottom:0.5rem;margin-top:1rem;">Account and Team</span><p style="font-size:1rem;color:var(--text-dim);line-height:1.85;margin-bottom:0.25rem;">Tap Account to change your password or sign out. Admins can invite or remove people in Team Management.</p>
   <div style="margin-top:1rem;padding:0.75rem 1rem;background:var(--surface2);border:1px solid var(--gold);border-radius:10px;"><strong style="color:var(--gold);font-size:0.8rem;text-transform:uppercase;letter-spacing:0.1em;">Quick Tips</strong><ul style="margin:0.5rem 0 0 1.1rem;padding:0;font-size:0.95rem;color:var(--text-dim);line-height:1.7;"><li style="margin-bottom:0.25rem;">Create no more than 2 clips at a time.</li><li style="margin-bottom:0.25rem;">Clips must be 0:30 to 3:00 long.</li><li style="margin-bottom:0.25rem;">Over 1:30 still works, but Instagram shows it to fewer people.</li><li style="margin-bottom:0.25rem;">Once a clip is made, its timing locks. Re-creating it uses an Opus credit.</li></ul></div>
   <div style="padding-top:0.75rem;border-top:1px solid var(--border);margin-top:1rem;font-size:0.875rem;">
@@ -677,6 +679,10 @@
     <div style="padding:1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
       <h3 style="font-size:18px;font-weight:800;color:var(--white);">Analysis History</h3>
       <button onclick="closeHistoryModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--gray);">&#x2715;</button>
+    </div>
+    <div style="display:flex;gap:0.5rem;padding:0.75rem 1rem 0;flex-shrink:0;">
+      <button id="hist-team" class="btn btn-sm" onclick="showHistory('team')" style="flex:1;">Team</button>
+      <button id="hist-mine" class="btn btn-sm" onclick="showHistory('mine')" style="flex:1;">Mine</button>
     </div>
     <div id="historyList" style="overflow-y:auto;flex:1;padding:1rem;background:var(--surface);">
       <div style="font-size:13px;color:var(--gray);text-align:center;padding:2rem;">Loading history...</div>
@@ -941,6 +947,7 @@
         <span class="stitle" id="sermonTitleDisplay"></span>
         <span class="sdate" id="sermonDateDisplay"></span>
       </div>
+      <div id="teamNote" role="status" style="display:none;font-size:13px;color:var(--gold);background:rgba(201,168,76,0.12);border-left:3px solid var(--gold);border-radius:0 6px 6px 0;padding:8px 12px;margin:0.5rem 0;"></div>
       <div class="tab-row">
         <button class="tab-btn active" onclick="switchTab('summary')">Sermon Summary</button>
         <button class="tab-btn" onclick="switchTab('notes')">Sermon Notes Slides</button>
@@ -1543,7 +1550,7 @@ let extrasBusy = false;
 let extrasSaveTimer = null;
 let extrasNeedsDbReset = false;
 
-function resetExtras() { currentDevotions = null; currentDevotionPlan = null; currentGuide = null; extrasNeedsDbReset = true; resetThumb(); }
+function resetExtras() { cancelPendingSaves(); setOpenRecord(null); currentDevotions = null; currentDevotionPlan = null; currentGuide = null; extrasNeedsDbReset = true; resetThumb(); }
 
 function srEsc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1578,7 +1585,7 @@ function srPayload(extra) {
   }, extra || {});
 }
 async function srPost(action, body) {
-  const r = await fetch('/api/analyze?action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await apiFetch('/api/analyze?action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   let data = {};
   try { data = await r.json(); } catch (e) { /* non-JSON error page, for example a timeout */ }
   if (!r.ok) throw new Error(data.error || ('The request did not finish (' + r.status + '). Please try again.'));
@@ -1612,20 +1619,87 @@ function srPastedTranscript(v) {
   if (srHasTranscript()) {
     transcriptNeedsSave = true;
     clearTimeout(transcriptSaveTimer);
-    transcriptSaveTimer = setTimeout(saveTranscriptNow, 1500);
+    transcriptSaveTimer = setTimeout(() => { transcriptSaveTimer = null; saveTranscriptNow(); }, 1500);
   }
   if (srHasTranscript()) ['devNotice', 'guideNotice'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+}
+
+// ── Whose History record is open ──
+// Teammates can open each other's analyses. The first change saves a copy to
+// your own History, and every later save goes to that copy.
+let currentIsMine = true;
+let currentAuthor = '';
+let currentCopiedFrom = null;
+let ownCopyPromise = null;
+
+function setOpenRecord(a) {
+  currentAnalysisId = a ? a.id : null;
+  currentIsMine = !a || a.mine !== false;
+  currentAuthor = currentIsMine ? '' : (a.author || 'A teammate');
+  currentCopiedFrom = (a && currentIsMine && a.extras && a.extras.copiedFrom) || null;
+  ownCopyPromise = null;
+  renderTeamNote();
+}
+function renderTeamNote() {
+  const el = document.getElementById('teamNote');
+  if (!el) return;
+  let msg = '';
+  if (!currentIsMine) msg = 'You are viewing ' + currentAuthor + "'s analysis. If you change anything, it saves as your own copy.";
+  else if (currentCopiedFrom) msg = 'This is your copy of ' + (currentCopiedFrom.author || 'a teammate') + "'s analysis.";
+  el.textContent = msg;
+  el.style.display = msg ? 'block' : 'none';
+}
+function extrasPayload() {
+  return { v: 1, devotions: currentDevotions, devotionPlan: currentDevotionPlan, guide: currentGuide, thumbnail: thumbSaveShape(), copiedFrom: currentCopiedFrom };
+}
+// Resolves true once the open record is safe to write to
+function ensureOwnCopy() {
+  if (currentIsMine) return Promise.resolve(true);
+  if (!ownCopyPromise) {
+    const sourceId = currentAnalysisId;
+    const copiedFrom = { id: sourceId, author: currentAuthor };
+    // The author's posts keep their badges here but do not count as yours
+    (currentQuestions || []).concat(currentCustomQ || []).forEach(q => {
+      Object.values(q.published || {}).forEach(p => { p.inherited = true; });
+    });
+    const body = Object.assign(analysisPayload(currentVideoId, document.getElementById('slideCount').value), {
+      asCopy: true, extras: Object.assign(extrasPayload(), { copiedFrom }), transcript: currentTranscript || ''
+    });
+    const p = historyCall('POST', 'save', body).then(d => {
+      if (currentAnalysisId !== sourceId) return false; // another sermon was opened meanwhile; the copy is already complete
+      if (!d || !d.id) { ownCopyPromise = null; return false; }
+      currentAnalysisId = d.id; currentIsMine = true; currentAuthor = ''; currentCopiedFrom = copiedFrom;
+      ownCopyPromise = null; transcriptNeedsSave = false;
+      renderTeamNote();
+      return true;
+    });
+    ownCopyPromise = p;
+  }
+  return ownCopyPromise;
+}
+function cancelPendingSaves() {
+  [extrasSaveTimer, transcriptSaveTimer, thumbSaveTimer, timingSaveTimer].forEach(clearTimeout);
+  extrasSaveTimer = transcriptSaveTimer = thumbSaveTimer = timingSaveTimer = null;
+}
+// Before another sermon opens, finish any save still on its short delay
+async function flushPendingSaves() {
+  const extras = extrasSaveTimer || thumbSaveTimer, timing = timingSaveTimer, tr = transcriptSaveTimer;
+  cancelPendingSaves();
+  if (timing && currentVideoId) await autoSaveAnalysis(currentVideoId, document.getElementById('slideCount').value, null, true);
+  if (extras && currentAnalysisId) await saveExtrasNow(true);
+  if (tr) await saveTranscriptNow();
 }
 
 // ── Saving the transcript to the History record ──
 async function saveTranscriptNow() {
   if (!transcriptNeedsSave || !currentAnalysisId || !srHasTranscript()) return;
   try {
-    const userId = await getCurrentUserId();
-    if (!userId) return;
-    const r = await fetch('/api/history?action=save-transcript', {
+    if (!(await ensureOwnCopy()) || !transcriptNeedsSave) return;
+    const headers = await signedInHeaders();
+    if (!headers) return;
+    const r = await apiFetch('/api/history?action=save-transcript', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      headers,
       body: JSON.stringify({ analysisId: currentAnalysisId, transcript: currentTranscript })
     });
     if (r.ok) transcriptNeedsSave = false;
@@ -1636,17 +1710,18 @@ async function saveTranscriptNow() {
 function scheduleExtrasSave() {
   clearTimeout(extrasSaveTimer);
   srSaveNote('Saving...');
-  extrasSaveTimer = setTimeout(() => saveExtrasNow(false), 1200);
+  extrasSaveTimer = setTimeout(() => { extrasSaveTimer = null; saveExtrasNow(false); }, 1200);
 }
 async function saveExtrasNow(quiet) {
   if (!currentAnalysisId) { if (!quiet) srSaveNote('Not saved to History yet'); return; }
   try {
-    const userId = await getCurrentUserId();
-    if (!userId) return;
-    const r = await fetch('/api/history?action=save-extras', {
+    if (!(await ensureOwnCopy())) { if (!quiet) srSaveNote('Could not save these edits.'); return; }
+    const headers = await signedInHeaders();
+    if (!headers) return;
+    const r = await apiFetch('/api/history?action=save-extras', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
-      body: JSON.stringify({ analysisId: currentAnalysisId, extras: { v: 1, devotions: currentDevotions, devotionPlan: currentDevotionPlan, guide: currentGuide, thumbnail: thumbSaveShape() } })
+      headers,
+      body: JSON.stringify({ analysisId: currentAnalysisId, extras: extrasPayload() })
     });
     if (r.ok) { if (!quiet) srSaveNote('Saved'); return; }
     const d = await r.json().catch(() => ({}));
@@ -1706,6 +1781,7 @@ function thumbScheduleSave() {
 function thumbSaveTick() {
   // The History record may not exist yet on a brand new analysis. Wait for it.
   if (!currentAnalysisId && thumbSaveTries < 8) { thumbSaveTries++; thumbSaveTimer = setTimeout(thumbSaveTick, 1500); return; }
+  thumbSaveTimer = null;
   saveExtrasNow(true);
 }
 function thumbSetStatus(msg, isErr) {
@@ -1999,9 +2075,8 @@ function thumbShrink(dataUrl, width, q) {
   });
 }
 async function thumbApi(action, body) {
-  const userId = await getCurrentUserId();
-  const r = await fetch('/api/thumbnail?action=' + action, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-id': userId || '' }, body: JSON.stringify(body)
+  const r = await apiFetch('/api/thumbnail?action=' + action, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'Thumbnail request failed');
@@ -2049,7 +2124,7 @@ async function thumbUseFrame(i, runCheck) {
 }
 function thumbChooseFrame(i) { if (!thumbBusy) { thumbBusy = true; thumbUseFrame(i, true).finally(() => { thumbBusy = false; renderThumbTab(); }); } }
 
-async function thumbBuildNow(runCheck) {
+async function thumbBuildNow(runCheck, viewOnly) {
   if (!thumbPhoto || !currentThumb) return;
   thumbSetStatus('Building the thumbnail...');
   try {
@@ -2058,7 +2133,7 @@ async function thumbBuildNow(runCheck) {
     thumbSetWarnings(res.meta && res.meta.warnings);
     thumbSetStatus('');
     renderThumbTab();
-    thumbScheduleSave();
+    if (!viewOnly) thumbScheduleSave();
     if (runCheck) thumbCheckNow(res);
   } catch (e) { thumbSetStatus(e.message || 'Could not build the thumbnail.', true); }
 }
@@ -2133,7 +2208,7 @@ async function thumbRebuildSaved() {
     } finally { if (objUrl) URL.revokeObjectURL(objUrl); v.removeAttribute('src'); v.load(); }
     if (runId !== thumbRunId) return;
     thumbFrames = []; thumbSel = 0;
-    await thumbBuildNow(false);
+    await thumbBuildNow(false, true);
   } catch (e) {
     thumbPhoto = null;
     thumbSetStatus('Could not reopen the stored video. Your headline is saved. Choose a photo, or try Find a new frame.', true);
@@ -2826,9 +2901,10 @@ function updateTimingUI(i, note) {
 function scheduleTimingSave() {
   clearTimeout(timingSaveTimer);
   timingSaveTimer = setTimeout(() => {
+    timingSaveTimer = null;
     if (!currentVideoId) return;
     const slideCount = document.getElementById('slideCount').value;
-    autoSaveAnalysis(currentVideoId, slideCount).catch(e => console.warn('Timing save failed:', e.message));
+    autoSaveAnalysis(currentVideoId, slideCount, null, true).catch(e => console.warn('Timing save failed:', e.message));
   }, 1500);
 }
 
@@ -2869,24 +2945,30 @@ function toggleClipPreview(i) {
   btn.textContent = 'Hide preview';
 }
 
-// Helper: get current user ID from Supabase session
-function getCurrentUserId() {
-  return supabaseClient?.auth?.getSession
-    ? supabaseClient.auth.getSession().then(r => r?.data?.session?.user?.id || null)
-    : Promise.resolve(null);
+// Helper: History and Team Management need proof of sign-in, not just a user id
+async function signedInHeaders() {
+  const r = supabaseClient?.auth?.getSession ? await supabaseClient.auth.getSession() : null;
+  const token = r?.data?.session?.access_token;
+  return token ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token } : null;
+}
+
+// Helper: every call to our own server goes through here so it carries the sign-in
+async function apiFetch(url, opts = {}) {
+  const signIn = await signedInHeaders();
+  return fetch(url, { ...opts, headers: { ...(opts.headers || {}), ...(signIn || {}) } });
 }
 
 // Helper: history API call
 async function historyCall(method, action, body = null, extraParams = {}) {
-  const userId = await getCurrentUserId();
-  if (!userId) { console.warn('historyCall: no userId'); return null; }
+  const headers = await signedInHeaders();
+  if (!headers) { console.warn('historyCall: not signed in'); return null; }
   let url = '/api/history?action=' + action;
   Object.entries(extraParams).forEach(([k, v]) => {
     url += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(v);
   });
   const opts = {
     method,
-    headers: { 'Content-Type': 'application/json', 'x-user-id': userId }
+    headers
   };
   if (body) opts.body = JSON.stringify(body);
   try {
@@ -2984,7 +3066,7 @@ function initDropZone() {
 
 async function uploadVideoToB2(file) {
   setStatus('SermonReach is preparing your upload...');
-  const urlRes = await fetch('/api/b2-upload?action=get-upload-url');
+  const urlRes = await apiFetch('/api/b2-upload?action=get-upload-url');
   if (!urlRes.ok) throw new Error('Failed to get B2 upload URL: ' + urlRes.status);
   const urlData = await urlRes.json();
   if (urlData.error) throw new Error(urlData.error);
@@ -3021,7 +3103,7 @@ async function uploadVideoToB2(file) {
   });
 
   setStatus('SermonReach is finalizing your upload...');
-  const pubRes = await fetch('/api/b2-upload?action=get-public-url&fileName=' + encodeURIComponent(fileName));
+  const pubRes = await apiFetch('/api/b2-upload?action=get-public-url&fileName=' + encodeURIComponent(fileName));
   if (!pubRes.ok) throw new Error('Failed to get public URL');
   const pubData = await pubRes.json();
   if (pubData.error) throw new Error(pubData.error);
@@ -3037,15 +3119,15 @@ async function uploadVideoToB2(file) {
 
 async function fetchLibrary() {
   try {
-    const r = await fetch('/api/library?action=list');
-    if (!r.ok) return [];
-    const data = await r.json();
+    const r = await apiFetch('/api/library?action=list');
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) return { error: data.error || 'Could not load the library. Please try again.' };
     return data.sermons || [];
-  } catch(e) { return []; }
+  } catch(e) { return { error: 'Could not load the library. Please try again.' }; }
 }
 
 async function saveToLibrary(info) {
-  const r = await fetch('/api/library?action=save', {
+  const r = await apiFetch('/api/library?action=save', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(info)
@@ -3055,7 +3137,7 @@ async function saveToLibrary(info) {
 }
 
 async function removeFromLibrary(id) {
-  const r = await fetch('/api/library?action=remove', {
+  const r = await apiFetch('/api/library?action=remove', {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ id })
@@ -3064,7 +3146,7 @@ async function removeFromLibrary(id) {
 }
 
 async function updateLibraryTitle(id, title) {
-  const r = await fetch('/api/library?action=update-title', {
+  const r = await apiFetch('/api/library?action=update-title', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ id, title })
@@ -3096,6 +3178,10 @@ async function openLibraryPicker() {
   modal.style.display = 'flex';
 
   const sermons = await fetchLibrary();
+  if (sermons.error) {
+    list.innerHTML = '<div style="padding:1.5rem;text-align:center;color:#ff6b6b;font-size:0.9rem;">' + srEsc(sermons.error) + '</div>';
+    return;
+  }
 
   if (sermons.length === 0) {
     list.innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--text-dim);font-size:0.9rem;">No sermons in the library yet. Upload the first one below.</div>';
@@ -3201,13 +3287,14 @@ async function loadTeamMembers() {
   if (!list) return;
   list.innerHTML = '<div style="color:var(--text-dim);font-size:0.9rem;">Loading members...</div>';
   try {
-    const r = await fetch('/api/admin?action=members&userId=' + (currentUser ? currentUser.id : ''));
+    const r = await apiFetch('/api/admin?action=members', { headers: (await signedInHeaders()) || {} });
     const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Failed');
     const members = data.members || [];
     list.innerHTML = members.map(m => 
       '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">' +
         '<div>' +
-          '<div style="font-size:0.9rem;color:var(--white);">' + m.email + '</div>' +
+          '<div style="font-size:0.9rem;color:var(--white);">' + srEsc(m.email) + '</div>' +
           '<div style="font-size:0.75rem;color:var(--text-dim);">' + m.role + '</div>' +
         '</div>' +
         (isAdmin() && m.user_id !== currentUser.id ? '<button onclick="removeMember(\'' + m.id + '\', this)" style="background:none;border:none;color:#ff6b6b;font-size:0.8rem;cursor:pointer;">Remove</button>' : '') +
@@ -3226,10 +3313,10 @@ async function inviteMember() {
   btn.disabled = true;
   btn.textContent = 'Sending...';
   try {
-    const r = await fetch('/api/admin?action=invite', {
+    const r = await apiFetch('/api/admin?action=invite', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, userId: currentUser ? currentUser.id : '' })
+      headers: (await signedInHeaders()) || {},
+      body: JSON.stringify({ email })
     });
     const data = await r.json();
     if (data.success) {
@@ -3252,10 +3339,10 @@ async function removeMember(id, btn) {
   if (!confirm('Remove this member from the organization?')) return;
   btn.textContent = 'Removing...';
   try {
-    const r = await fetch('/api/admin?action=remove-member', {
+    const r = await apiFetch('/api/admin?action=remove-member', {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ memberId: id, userId: currentUser ? currentUser.id : '' })
+      headers: (await signedInHeaders()) || {},
+      body: JSON.stringify({ memberId: id })
     });
     if (r.ok) loadTeamMembers();
     else btn.textContent = 'Failed';
@@ -3269,7 +3356,7 @@ async function initiateOpusUpload(b2Url) {
     console.log('SermonReach: Initiating Opus upload...');
 
     // Step 1: Get uploadId and GCS location from our server
-    const initRes = await fetch('/api/opus-upload?action=initiate', {
+    const initRes = await apiFetch('/api/opus-upload?action=initiate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({})
@@ -3449,11 +3536,23 @@ async function analyzeSermon(skipDuplicateCheck = false) {
     const titleEl = document.getElementById('sermonTitleInput');
     sermonTitle = (titleEl && titleEl.value.trim()) ? titleEl.value.trim() : 'Uploaded Sermon';
 
+    // Has anyone on the team already analyzed this video with these settings?
+    if (!skipDuplicateCheck) {
+      setStatus('Checking history...');
+      const dupCheck = await historyCall('GET', 'check', null, { videoId, clipMode: currentClipMode, slideCount });
+      if (dupCheck && dupCheck.match) {
+        document.getElementById('analyzeBtn').disabled = false;
+        document.getElementById('statusBar').classList.remove('visible');
+        showDuplicatePrompt(dupCheck.match, videoId, slideCount);
+        return;
+      }
+    }
+
     // STEP 1: Submit Google Drive URL to AssemblyAI for transcription
     setStatus('SermonReach is preparing your transcript...');
     let transcriptId = null;
     try {
-      const submitRes = await fetch('/api/transcript-drive?action=submit', {
+      const submitRes = await apiFetch('/api/transcript-drive?action=submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ audioUrl: currentUploadId })
@@ -3483,7 +3582,7 @@ async function analyzeSermon(skipDuplicateCheck = false) {
       await new Promise(r => setTimeout(r, 10000));
       pollAttempts++;
       try {
-        const pollRes = await fetch('/api/transcript-drive?action=poll&id=' + encodeURIComponent(transcriptId));
+        const pollRes = await apiFetch('/api/transcript-drive?action=poll&id=' + encodeURIComponent(transcriptId));
         const pollData = await pollRes.json();
         if (pollData.status === 'completed') {
           driveTranscript = pollData.text;
@@ -3522,7 +3621,7 @@ async function analyzeSermon(skipDuplicateCheck = false) {
       currentTranscript = driveTranscript || '';
       transcriptNeedsSave = true;
 
-      const response = await fetch('/api/analyze', {
+      const response = await apiFetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -3578,7 +3677,7 @@ async function analyzeSermon(skipDuplicateCheck = false) {
       // Save to shared sermon library
       try {
         // Check if this sermon already exists in the library before saving
-        const checkRes = await fetch('/api/library?action=check&b2_url=' + encodeURIComponent(currentUploadId));
+        const checkRes = await apiFetch('/api/library?action=check&b2_url=' + encodeURIComponent(currentUploadId));
         const checkData = await checkRes.json();
         if (!checkData.exists) {
           // Not in library yet — save it
@@ -3591,8 +3690,7 @@ async function analyzeSermon(skipDuplicateCheck = false) {
               document.getElementById('speakerLast').value.trim()
             ].filter(Boolean).join(' '),
             b2Url: currentUploadId,
-            opusUploadId: null,
-            uploadedBy: currentUser ? currentUser.id : null
+            opusUploadId: null
           });
         }
         // Library record exists — no opus_upload_id tracking needed (session-only)
@@ -3628,7 +3726,7 @@ async function analyzeSermon(skipDuplicateCheck = false) {
     sermonTitle = ytData.title || 'Untitled Sermon';
   } catch(e) {
     try {
-      const ytRes2 = await fetch('/api/title?videoId=' + encodeURIComponent(videoId));
+      const ytRes2 = await apiFetch('/api/title?videoId=' + encodeURIComponent(videoId));
       const ytData2 = await ytRes2.json();
       sermonTitle = ytData2.title || 'Untitled Sermon';
     } catch(e2) { sermonTitle = 'Untitled Sermon'; }
@@ -3650,7 +3748,7 @@ async function analyzeSermon(skipDuplicateCheck = false) {
   if (!transcript) {
     setStatus('Fetching transcript via Supadata...');
     try {
-      const tRes = await fetch('/api/transcript?videoId=' + encodeURIComponent(videoId));
+      const tRes = await apiFetch('/api/transcript?videoId=' + encodeURIComponent(videoId));
       const tData = await tRes.json();
       if (tData.transcript) {
         transcript = tData.transcript;
@@ -3669,7 +3767,7 @@ async function analyzeSermon(skipDuplicateCheck = false) {
     currentTranscript = transcript || '';
     transcriptNeedsSave = true;
 
-    const response = await fetch('/api/analyze', {
+    const response = await apiFetch('/api/analyze', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -3735,25 +3833,28 @@ async function analyzeSermon(skipDuplicateCheck = false) {
   document.getElementById('statusBar').classList.remove('visible');
 }
 
-async function autoSaveAnalysis(videoId, slideCount, sourceType) {
-  const srcType = sourceType || currentSourceMode || 'youtube';
-  const data = await historyCall('POST', 'save', {
+function analysisPayload(videoId, slideCount, sourceType) {
+  return {
     videoId,
     sermonTitle,
     sermonDate: document.getElementById('sermonDate').value.trim(),
     clipMode: currentClipMode,
     slideCount: parseInt(slideCount),
-    speaker: [
-      document.getElementById('speakerTitle').value.trim(),
-      document.getElementById('speakerFirst').value.trim(),
-      document.getElementById('speakerLast').value.trim()
-    ].filter(Boolean).join(' '),
+    speaker: srSpeaker(),
     questions: currentQuestions,
     slides: currentSlides,
     summary: currentSummary,
     customQ: currentCustomQ || null,
-    sourceType: srcType
-  });
+    sourceType: sourceType || currentSourceMode || 'youtube'
+  };
+}
+
+// openRecord = true: a change to the sermon on screen, so save to that exact record
+async function autoSaveAnalysis(videoId, slideCount, sourceType, openRecord) {
+  if (openRecord && !(await ensureOwnCopy())) return;
+  const body = analysisPayload(videoId, slideCount, sourceType);
+  if (openRecord && currentAnalysisId) body.analysisId = currentAnalysisId;
+  const data = await historyCall('POST', 'save', body);
   if (data && data.id) {
     currentAnalysisId = data.id;
     // A brand new analysis replaces any devotions saved on an older run of it
@@ -4005,7 +4106,7 @@ async function regenerateCaption(i, btn) {
   btn.textContent = 'Rewriting...';
 
   try {
-    const res = await fetch('/api/analyze?action=regenerate-caption', {
+    const res = await apiFetch('/api/analyze?action=regenerate-caption', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -4138,7 +4239,7 @@ async function pollForCompletion(projectId, statusEl, maxAttempts = 24) {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     await new Promise(r => setTimeout(r, 15000));
     try {
-      const res = await fetch(
+      const res = await apiFetch(
         '/api/opus?action=poll&projectId=' + encodeURIComponent(projectId)
       );
       if (!res.ok) {
@@ -4209,7 +4310,7 @@ async function sendToOpus(i, btn) {
       ? (currentOpusUploadId || currentUploadId)
       : youtubeUrl;
 
-    const projRes = await fetch('/api/opus?action=create', {
+    const projRes = await apiFetch('/api/opus?action=create', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -4255,7 +4356,7 @@ async function sendToOpus(i, btn) {
 
     // Save updated questions to history
     const slideCount = document.getElementById('slideCount').value;
-    autoSaveAnalysis(currentVideoId, slideCount);
+    autoSaveAnalysis(currentVideoId, slideCount, null, true);
 
     const card = document.getElementById('opus-card-' + i);
 
@@ -4271,7 +4372,7 @@ async function sendToOpus(i, btn) {
 
     // Fetch social accounts then render review panel
     try {
-      const acctRes = await fetch('/api/opus?action=accounts');
+      const acctRes = await apiFetch('/api/opus?action=accounts');
       const acctData = await acctRes.json();
       const accounts = acctData.accounts || [];
       renderReviewPanel(card, i, q, clip, accounts);
@@ -4416,7 +4517,7 @@ function renderReviewPanel(card, clipIndex, q, clip, accounts) {
       statusDiv.style.color = '#aaa';
       statusDiv.textContent = 'Sending to ' + platformLabel + '...';
       try {
-        const r = await fetch('/api/opus?action=publish', {
+        const r = await apiFetch('/api/opus?action=publish', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -4472,7 +4573,7 @@ function renderReviewPanel(card, clipIndex, q, clip, accounts) {
         confirmBtn.disabled = true;
         confirmBtn.textContent = 'Scheduling...';
         try {
-          const r = await fetch('/api/opus?action=schedule', {
+          const r = await apiFetch('/api/opus?action=schedule', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -4943,7 +5044,9 @@ function showDuplicatePrompt(match, videoId, slideCount) {
   const modeLabels = { outreach: 'Outreach', discipleship: 'Discipleship', custom: 'Custom' };
   document.getElementById('dupTitle').textContent = match.sermon_title;
   document.getElementById('dupMeta').innerHTML =
-    'Date: ' + match.sermon_date + '<br>' +
+    (match.mine === false ? 'Analyzed by: <strong>' + srEsc(match.author) + '</strong><br>' : '') +
+    'Date: ' + srEsc(match.sermon_date) + '<br>' +
+    (match.clip_mode === 'custom' && match.custom_q && match.custom_q.question ? 'Question: ' + srEsc(match.custom_q.question) + '<br>' : '') +
     'Clip Mode: ' + (modeLabels[match.clip_mode] || match.clip_mode) + ' | Slides: ' + match.slide_count + '<br>' +
     'Analyzed: ' + new Date(match.created_at).toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit' });
 
@@ -4957,9 +5060,12 @@ async function loadFromDuplicate() {
   setStatus('Loading from history...');
   document.getElementById('statusBar').classList.add('visible');
 
+  await flushPendingSaves();
   const data = await historyCall('GET', 'get', null, { id: pendingDuplicateMatch.id });
   if (data && data.analysis) {
     restoreAnalysis(data.analysis);
+  } else {
+    showError('Could not open that analysis. It may have been removed. Open History and try again.');
   }
 
   document.getElementById('statusBar').classList.remove('visible');
@@ -4973,16 +5079,36 @@ async function runNewAnalysis() {
   await analyzeSermon(true);
 }
 
-async function openHistoryModal() {
+let historyScope = 'team';
+let historyLoadId = 0;
+
+function openHistoryModal() {
   closeMenu();
   document.getElementById('historyModal').style.display = 'flex';
-  document.getElementById('historyList').innerHTML = '<div style="font-size:13px;color:var(--gray);text-align:center;padding:2rem;">Loading...</div>';
+  showHistory(historyScope);
+}
 
-  const data = await historyCall('GET', 'load');
+async function showHistory(scope) {
+  historyScope = scope;
+  const loadId = ++historyLoadId;
+  ['team', 'mine'].forEach(k => {
+    const b = document.getElementById('hist-' + k);
+    b.classList.toggle('btn-gold', k === scope);
+    b.setAttribute('aria-pressed', k === scope);
+  });
   const list = document.getElementById('historyList');
+  const say = msg => { list.innerHTML = '<div style="font-size:13px;color:var(--gray);text-align:center;padding:2rem;">' + srEsc(msg) + '</div>'; };
+  say('Loading...');
 
-  if (!data || !data.analyses || data.analyses.length === 0) {
-    list.innerHTML = '<div style="font-size:13px;color:var(--gray);text-align:center;padding:2rem;">No analysis history yet. Run your first analysis to get started.</div>';
+  const data = await historyCall('GET', 'load', null, { scope });
+  if (loadId !== historyLoadId) return; // the other view was picked meanwhile
+
+  if (!data || !data.analyses) {
+    say(scope === 'team' ? 'Could not load the team list. If this keeps happening, ask Brian to check that you are on the team. Your own sermons are under Mine.' : 'Could not load your history. Please refresh the page and try again.');
+    return;
+  }
+  if (data.analyses.length === 0) {
+    say('No analysis history yet. Run your first analysis to get started.');
     return;
   }
 
@@ -4997,8 +5123,9 @@ async function openHistoryModal() {
     card.innerHTML = `
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
         <div style="flex:1;">
-          <div style="font-size:14px;font-weight:700;color:var(--white);margin-bottom:4px;">${a.sermon_title}</div>
-          <div style="font-size:12px;color:var(--gray);margin-bottom:6px;">${a.sermon_date}${a.speaker ? ' &nbsp;|&nbsp; ' + a.speaker : ''}</div>
+          <div style="font-size:14px;font-weight:700;color:var(--white);margin-bottom:4px;">${srEsc(a.sermon_title)}</div>
+          <div style="font-size:12px;color:var(--gray);margin-bottom:6px;">${srEsc(a.sermon_date)}${a.speaker ? ' &nbsp;|&nbsp; ' + srEsc(a.speaker) : ''}</div>
+          ${scope === 'team' || a.copied_from ? '<div style="font-size:12px;color:var(--gold);margin-bottom:6px;">' + (scope === 'team' ? 'By ' + (a.mine ? 'you' : srEsc(a.author)) : '') + (a.copied_from ? (scope === 'team' ? ', copied' : 'Copied') + ' from ' + srEsc(a.copied_from.author || 'a teammate') : '') + '</div>' : ''}
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:${modeColors[a.clip_mode]}20;color:${modeColors[a.clip_mode]};border:1px solid ${modeColors[a.clip_mode]}40;">${modeLabels[a.clip_mode] || a.clip_mode}</span>
             <span style="font-size:11px;color:var(--gray);">${a.slide_count} slides</span>
@@ -5024,6 +5151,8 @@ async function loadHistoryEntry(id) {
     await autoSaveAnalysis(currentVideoId, slideCount);
   }
 
+  await flushPendingSaves();
+
   closeHistoryModal();
   setStatus('Loading from history...');
   document.getElementById('statusBar').classList.add('visible');
@@ -5031,6 +5160,8 @@ async function loadHistoryEntry(id) {
   const data = await historyCall('GET', 'get', null, { id });
   if (data && data.analysis) {
     restoreAnalysis(data.analysis);
+  } else {
+    showError('Could not open that analysis. It may have been removed. Open History and try again.');
   }
 
   document.getElementById('statusBar').classList.remove('visible');
@@ -5039,7 +5170,8 @@ async function loadHistoryEntry(id) {
 async function restoreAnalysis(a) {
   sermonTitle = a.sermon_title;
   currentVideoId = a.video_id;
-  currentAnalysisId = a.id;
+  cancelPendingSaves();
+  setOpenRecord(a);
   currentClipMode = a.clip_mode;
   currentQuestions = a.questions || [];
   currentSlides = a.slides || [];
@@ -5084,7 +5216,9 @@ async function restoreAnalysis(a) {
     }
   }
 
-  // Restore clip mode card selection
+  // Restore slide count and clip mode card selection
+  const scEl = document.getElementById('slideCount');
+  if (scEl && a.slide_count) scEl.value = String(a.slide_count);
   selectClipMode(a.clip_mode);
 
   // Restore speaker and date fields
@@ -5135,7 +5269,7 @@ async function validateStoredClips(questions) {
     if (!q.projectId || !q.clipId) return; // no clip stored, nothing to check
 
     try {
-      const res = await fetch('/api/opus?action=poll&projectId=' + encodeURIComponent(q.projectId));
+      const res = await apiFetch('/api/opus?action=poll&projectId=' + encodeURIComponent(q.projectId));
       if (!res.ok) throw new Error('poll failed');
       const data = await res.json();
 
@@ -5151,7 +5285,7 @@ async function validateStoredClips(questions) {
 
           // Show publish panel if not already shown
           if (!card.querySelector('.publish-panel')) {
-            fetch('/api/opus?action=accounts').then(r => r.json()).then(acctData => {
+            apiFetch('/api/opus?action=accounts').then(r => r.json()).then(acctData => {
               const clip = { projectId: q.projectId, clipId: q.clipId, previewUrl: q.previewUrl || '' };
               renderReviewPanel(card, i, q, clip, acctData.accounts || []);
             }).catch(() => {});
@@ -5242,6 +5376,7 @@ async function openPublishedModal() {
       if (!q.published) return;
       Object.keys(q.published).forEach(platform => {
         const pub = q.published[platform];
+        if (pub.inherited) return; // posted by the teammate this was copied from
         const rawDate = pub.type === 'scheduled' ? pub.scheduledFor : pub.publishedAt;
         if (!rawDate) return;
         const d = new Date(rawDate);
@@ -5296,7 +5431,18 @@ async function openPublishedModal() {
 // -- PUBLISH TRACKING ------------------------------------------------------
 
 async function trackPublish(clipIndex, platform, postId, type = 'immediate', scheduledFor = null) {
-  if (!currentAnalysisId) return;
+  const q = getClipData(clipIndex);
+  const canSave = currentAnalysisId && await ensureOwnCopy();
+  // Remember it on the clip too. Later saves send every clip, and without this
+  // they would erase the badge that was just stored.
+  if (q) {
+    const now = new Date().toISOString();
+    q.published = q.published || {};
+    q.published[platform] = type === 'scheduled' && scheduledFor
+      ? { type: 'scheduled', scheduledAt: now, scheduledFor: new Date(scheduledFor).toISOString(), postId: postId || null }
+      : { type: 'immediate', publishedAt: now, postId: postId || null };
+  }
+  if (!canSave) return;
   await historyCall('POST', 'publish', {
     analysisId: currentAnalysisId,
     clipIndex,
