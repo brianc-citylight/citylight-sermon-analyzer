@@ -1,13 +1,17 @@
 // AssemblyAI transcript API for Google Drive video files
 // Two actions: submit (start job) and poll (check status)
 
+import { requireTeam } from './_auth.js';
+
 const ASSEMBLY_BASE = 'https://api.assemblyai.com';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(200).end();
+
+  if (!(await requireTeam(req, res))) return;
 
   const apiKey = process.env.ASSEMBLYAI_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'Missing ASSEMBLYAI_API_KEY' });
@@ -40,7 +44,7 @@ export default async function handler(req, res) {
 
   // POLL: check status and get result with embedded timestamps
   if (req.method === 'GET' && action === 'poll') {
-    const transcriptId = req.query.id;
+    const transcriptId = encodeURIComponent(req.query.id || '');
     if (!transcriptId) return res.status(400).json({ error: 'Missing transcript id' });
     try {
       const pollUrl = ASSEMBLY_BASE + '/v2/transcript/' + transcriptId;

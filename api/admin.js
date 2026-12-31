@@ -1,8 +1,7 @@
 // Admin API — user management and invites for City Light org
 // Actions: members, invite, remove-member
 
-const ORG_ID = '9931cb42-e87e-42d4-b62b-156de98069e1';
-const ADMIN_USER_ID = '05b384e6-7143-404b-915f-5fdb6fec818c';
+import { ORG_ID, requireAdmin } from './_auth.js';
 
 async function supabaseRequest(url, method, body, serviceKey) {
   const headers = {
@@ -19,10 +18,6 @@ async function supabaseRequest(url, method, body, serviceKey) {
   catch(e) { return { ok: r.ok, status: r.status, data: text }; }
 }
 
-function isAdmin(userId) {
-  return userId === ADMIN_USER_ID;
-}
-
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
@@ -36,7 +31,9 @@ export default async function handler(req, res) {
   const base = supabaseUrl + '/rest/v1';
   const authBase = supabaseUrl + '/auth/v1/admin';
   const action = req.query.action;
-  const requestingUserId = req.query.userId || (req.body && req.body.userId);
+
+  // Every action here is for the admin only
+  if (!(await requireAdmin(req, res))) return;
 
   // ── MEMBERS: list all org members ─────────────────────────────────────────
   if (req.method === 'GET' && action === 'members') {
@@ -57,7 +54,6 @@ export default async function handler(req, res) {
 
   // ── INVITE: send email invite to new user ─────────────────────────────────
   if (req.method === 'POST' && action === 'invite') {
-    if (!isAdmin(requestingUserId)) return res.status(403).json({ error: 'Admin only' });
     const { email } = req.body;
     if (!email) return res.status(400).json({ error: 'Missing email' });
 
@@ -82,9 +78,9 @@ export default async function handler(req, res) {
 
   // ── REMOVE MEMBER ──────────────────────────────────────────────────────────
   if (req.method === 'DELETE' && action === 'remove-member') {
-    if (!isAdmin(requestingUserId)) return res.status(403).json({ error: 'Admin only' });
     const { memberId } = req.body;
     if (!memberId) return res.status(400).json({ error: 'Missing memberId' });
+    if (!/^[0-9a-zA-Z-]+$/.test(String(memberId))) return res.status(400).json({ error: 'Bad memberId' });
     const url = base + '/org_members?id=eq.' + memberId + '&org_id=eq.' + ORG_ID;
     const result = await supabaseRequest(url, 'DELETE', null, serviceKey);
     if (!result.ok) return res.status(result.status).json({ error: 'Failed to remove member' });

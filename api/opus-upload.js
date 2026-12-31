@@ -2,11 +2,16 @@
 // initiate: get GCS upload URL and uploadId from Opus
 // Uses standard Node.js runtime — no Edge needed
 
+import { requireTeam } from './_auth.js';
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(200).end();
+
+  const user = await requireTeam(req, res);
+  if (!user) return;
 
   const OPUS_API_KEY = process.env.OPUS_API_KEY;
   if (!OPUS_API_KEY) return res.status(500).json({ error: 'Missing OPUS_API_KEY' });

@@ -2,6 +2,8 @@
 // Uses Supabase REST API directly via fetch — no npm package required
 // SUPABASE_URL and SUPABASE_SERVICE_KEY read from Vercel environment variables
 
+import { ORG_ID, getSignedInUser, isTeamMember } from './_auth.js';
+
 const getHeaders = () => ({
   'Content-Type': 'application/json',
   'Authorization': 'Bearer ' + process.env.SUPABASE_SERVICE_KEY,
@@ -58,21 +60,48 @@ async function dbDelete(path) {
   return true;
 }
 
+// Display names for the people who ran the analyses: full name, or email if none
+async function getNames(userIds) {
+  const names = {};
+  await Promise.all([...new Set(userIds)].filter(Boolean).map(async id => {
+    try {
+      const res = await fetch(process.env.SUPABASE_URL + '/auth/v1/admin/users/' + id, { headers: getHeaders() });
+      if (!res.ok) return;
+      const u = await res.json();
+      const meta = u.user_metadata || {};
+      names[id] = meta.full_name || meta.name || u.email || '';
+    } catch (e) { /* the list still works without a name */ }
+  }));
+  return names;
+}
+
+const validId = (id) => typeof id === 'string' || typeof id === 'number' ? /^[0-9a-zA-Z-]+$/.test(String(id)) : false;
+
+// Keep each person's 10 most recent
+async function trimToTen(userId) {
+  const all = await dbGet(`sermon_analyses?user_id=eq.${userId}&order=created_at.desc&select=id`);
+  for (const r of (all || []).slice(10)) {
+    await dbDelete(`sermon_analyses?id=eq.${r.id}&user_id=eq.${userId}`);
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-user-id');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
   const { action } = req.query;
-  const userId = req.headers['x-user-id'];
-
-  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY) {
     return res.status(500).json({ error: 'Supabase not configured' });
   }
 
   try {
+    const user = await getSignedInUser(req);
+    if (!user) return res.status(401).json({ error: 'Please sign in again.' });
+    const userId = user.id;
+    const { analysisId: bodyId } = req.body || {};
+    if (bodyId != null && !validId(bodyId)) return res.status(400).json({ error: 'Bad analysisId' });
 
     // ── CHECK ──────────────────────────────────────────────────────────────
     if (req.method === 'GET' && action === 'check') {
@@ -80,30 +109,54 @@ export default async function handler(req, res) {
       if (!videoId || !clipMode || !slideCount) {
         return res.status(400).json({ error: 'Missing fields' });
       }
-      const data = await dbGet(
-        `sermon_analyses?user_id=eq.${userId}&video_id=eq.${encodeURIComponent(videoId)}&clip_mode=eq.${encodeURIComponent(clipMode)}&slide_count=eq.${parseInt(slideCount)}&order=created_at.desc&limit=1&select=id,sermon_title,sermon_date,clip_mode,slide_count,speaker,created_at`
-      );
-      return res.status(200).json({ match: data && data.length > 0 ? data[0] : null });
+      // Your own analysis first, then the newest one from anyone on the team
+      const same = `video_id=eq.${encodeURIComponent(videoId)}&clip_mode=eq.${encodeURIComponent(clipMode)}&slide_count=eq.${parseInt(slideCount)}&order=created_at.desc&limit=1&select=id,user_id,sermon_title,sermon_date,clip_mode,slide_count,speaker,custom_q,created_at`;
+      let data = await dbGet(`sermon_analyses?user_id=eq.${userId}&${same}`);
+      if (!(data && data.length) && await isTeamMember(userId)) {
+        data = await dbGet(`sermon_analyses?org_id=eq.${ORG_ID}&${same}`);
+      }
+      const match = data && data.length > 0 ? data[0] : null;
+      if (match) {
+        match.mine = match.user_id === userId;
+        match.author = match.mine ? '' : ((await getNames([match.user_id]))[match.user_id] || 'A teammate');
+      }
+      return res.status(200).json({ match });
     }
 
     // ── LOAD ALL ───────────────────────────────────────────────────────────
+    // Default: your own last 10 (Published This Month uses this too).
+    // scope=team: everyone's, with who ran each one. Team members only.
     if (req.method === 'GET' && action === 'load') {
-      const data = await dbGet(
-        `sermon_analyses?user_id=eq.${userId}&order=created_at.desc&limit=10`
+      const cols = 'id,user_id,sermon_title,sermon_date,clip_mode,slide_count,speaker,created_at,questions,custom_q,copied_from:extras->copiedFrom';
+      const team = req.query.scope === 'team';
+      if (team && !(await isTeamMember(userId))) {
+        return res.status(403).json({ error: 'Your account is not on the team list yet. Ask Brian to add you.' });
+      }
+      const data = await dbGet(team
+        ? `sermon_analyses?org_id=eq.${ORG_ID}&order=created_at.desc&limit=100&select=${cols}`
+        : `sermon_analyses?user_id=eq.${userId}&order=created_at.desc&limit=10&select=${cols}`
       );
-      // The transcript can be 50 KB per sermon. The list never needs it, so leave it out.
-      const list = (data || []).map(r => { const { transcript, ...rest } = r; return rest; });
-      return res.status(200).json({ analyses: list });
+      const names = team ? await getNames(data.map(r => r.user_id)) : {};
+      const analyses = (data || []).map(r => ({
+        ...r, mine: r.user_id === userId, author: team ? (names[r.user_id] || 'A teammate') : ''
+      }));
+      return res.status(200).json({ analyses });
     }
 
     // ── GET ONE ────────────────────────────────────────────────────────────
+    // Yours, or any team analysis if you are on the team. Reading only: every
+    // write below still requires the record to be your own.
     if (req.method === 'GET' && action === 'get') {
       const { id } = req.query;
-      if (!id) return res.status(400).json({ error: 'Missing id' });
-      const data = await dbGet(
-        `sermon_analyses?id=eq.${id}&user_id=eq.${userId}&limit=1`
-      );
-      return res.status(200).json({ analysis: data && data.length > 0 ? data[0] : null });
+      if (!validId(id)) return res.status(400).json({ error: 'Missing id' });
+      const data = await dbGet(`sermon_analyses?id=eq.${id}&limit=1`);
+      const row = data && data.length > 0 ? data[0] : null;
+      const mine = !!row && row.user_id === userId;
+      if (!row || (!mine && !(row.org_id === ORG_ID && await isTeamMember(userId)))) {
+        return res.status(200).json({ analysis: null });
+      }
+      const author = mine ? '' : ((await getNames([row.user_id]))[row.user_id] || 'A teammate');
+      return res.status(200).json({ analysis: { ...row, mine, author } });
     }
 
     // ── SAVE ───────────────────────────────────────────────────────────────
@@ -111,17 +164,26 @@ export default async function handler(req, res) {
       const {
         videoId, sermonTitle, sermonDate, clipMode,
         slideCount, speaker, questions, slides, summary, customQ,
-        sourceType
+        sourceType, analysisId, asCopy, extras, transcript
       } = req.body;
 
       if (!videoId || !sermonTitle || !clipMode) {
         return res.status(400).json({ error: 'Missing required fields' });
       }
 
-      // Check if matching record exists
-      const existing = await dbGet(
-        `sermon_analyses?user_id=eq.${userId}&video_id=eq.${encodeURIComponent(videoId)}&clip_mode=eq.${encodeURIComponent(clipMode)}&slide_count=eq.${parseInt(slideCount)}&limit=1&select=id`
-      );
+      // Which record to update: the exact one the app has open, or else your
+      // earlier run of the same sermon. A copy of a teammate's analysis is
+      // always a new record, so it never replaces work of your own.
+      let existing = [];
+      if (!asCopy && analysisId) {
+        existing = await dbGet(`sermon_analyses?id=eq.${analysisId}&user_id=eq.${userId}&limit=1&select=id`);
+      }
+      if (!asCopy && !existing.length) {
+        const runs = await dbGet(
+          `sermon_analyses?user_id=eq.${userId}&video_id=eq.${encodeURIComponent(videoId)}&clip_mode=eq.${encodeURIComponent(clipMode)}&slide_count=eq.${parseInt(slideCount)}&order=created_at.desc&select=id,copied_from:extras->copiedFrom`
+        );
+        existing = runs.filter(r => !r.copied_from).slice(0, 1);
+      }
 
       let savedId;
 
@@ -146,7 +208,7 @@ export default async function handler(req, res) {
         // Insert new
         const inserted = await dbPost('sermon_analyses', {
           user_id: userId,
-          org_id: '9931cb42-e87e-42d4-b62b-156de98069e1',
+          org_id: ORG_ID,
           video_id: videoId,
           sermon_title: sermonTitle,
           sermon_date: sermonDate,
@@ -157,21 +219,16 @@ export default async function handler(req, res) {
           slides: slides || [],
           summary: summary || '',
           custom_q: customQ || null,
-          source_type: sourceType || 'youtube'
+          source_type: sourceType || 'youtube',
+          ...(asCopy ? {
+            extras: extras || null,
+            transcript: typeof transcript === 'string' && transcript.trim() ? transcript.trim().slice(0, 400000) : null
+          } : {})
         });
         savedId = inserted && inserted[0] ? inserted[0].id : null;
       }
 
-      // Trim to 10 most recent
-      const allRecords = await dbGet(
-        `sermon_analyses?user_id=eq.${userId}&order=created_at.desc&select=id`
-      );
-      if (allRecords && allRecords.length > 10) {
-        const toDelete = allRecords.slice(10).map(r => r.id);
-        for (const id of toDelete) {
-          await dbDelete(`sermon_analyses?id=eq.${id}&user_id=eq.${userId}`);
-        }
-      }
+      await trimToTen(userId);
 
       return res.status(200).json({ success: true, id: savedId });
     }

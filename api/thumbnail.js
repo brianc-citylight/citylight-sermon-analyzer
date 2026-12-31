@@ -9,6 +9,7 @@
 // Frames and photos are processed in memory and never stored. Only the user's
 // headline and chosen frame time are saved, by the History extras column.
 import { compose, cleanHeadline, normalizeTheme, FONT_CHOICES } from './_thumb/compose.js';
+import { requireTeam } from './_auth.js';
 import { extractPalette } from './_thumb/palette.js';
 
 export const config = { maxDuration: 60 };
@@ -172,15 +173,13 @@ async function stylesList(req, res) {
   const styles = rows.map(x => ({ id: x.id, name: x.name, theme: normalizeTheme(x.theme) })).filter(x => x.theme);
   return res.status(200).json({ styles });
 }
-async function styleSave(req, res) {
+async function styleSave(req, res, userId) {
   const name = cleanStyleName(req.body && req.body.name);
   const t = normalizeTheme(req.body && req.body.theme);
   if (!name) return res.status(400).json({ error: 'Type a name for this style first' });
   if (!t) return res.status(400).json({ error: 'There is no style to save yet' });
   const setupMsg = 'Saved styles are not set up yet. Run the series styles SQL in Supabase first.';
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY) return res.status(400).json({ error: setupMsg });
-  const uid = String(req.headers['x-user-id'] || '');
-  const userId = /^[0-9a-f-]{36}$/i.test(uid) ? uid : null;
   const find = await fetch(dbUrl('?select=id&name=ilike.' + encodeURIComponent(name.replace(/[%*_]/g, ''))), { headers: dbHeaders() });
   if (!find.ok) {
     const tx = await find.text();
@@ -207,13 +206,14 @@ async function styleDelete(req, res) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  if (!req.headers['x-user-id']) return res.status(401).json({ error: 'Unauthorized' });
+  const user = await requireTeam(req, res);
+  if (!user) return;
   const apiKey = process.env.ANTHROPIC_API_KEY;
   try {
     const action = req.query.action;
     if (action === 'build') return await build(req, res);
     if (action === 'styles') return await stylesList(req, res);
-    if (action === 'style-save') return await styleSave(req, res);
+    if (action === 'style-save') return await styleSave(req, res, user.id);
     if (action === 'style-delete') return await styleDelete(req, res);
     if (action === 'theme') return await theme(req, res, apiKey);
     if (!apiKey) return res.status(500).json({ error: 'Anthropic API key not configured in environment variables' });

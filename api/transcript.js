@@ -1,4 +1,8 @@
+import { requireTeam } from './_auth.js';
+
 export default async function handler(req, res) {
+  if (!(await requireTeam(req, res))) return;
+
   const { videoId } = req.query;
   if (!videoId) return res.status(400).json({ error: 'Missing videoId' });
 
@@ -7,7 +11,7 @@ export default async function handler(req, res) {
 
   try {
     const response = await fetch(
-      `https://api.supadata.ai/v1/youtube/transcript?videoId=${videoId}`,
+      `https://api.supadata.ai/v1/youtube/transcript?videoId=${encodeURIComponent(videoId)}`,
       { headers: { 'x-api-key': supadataKey } }
     );
 

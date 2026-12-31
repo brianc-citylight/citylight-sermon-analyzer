@@ -5,6 +5,8 @@
 //   3. Sermon summary (500 words or less) for social media
 // Reads ANTHROPIC_API_KEY from Vercel environment variables
 
+import { requireTeam } from './_auth.js';
+
 // Shared caption rules - used by BOTH the full analysis and the single-caption
 // regenerate action so the house voice never drifts between the two.
 // speakerName comes from the required Start Here fields. When it is missing
@@ -527,6 +529,8 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
+
+  if (!(await requireTeam(req, res))) return;
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {

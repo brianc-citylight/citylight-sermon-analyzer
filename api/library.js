@@ -1,7 +1,7 @@
 // Sermon Library API — shared organizational sermon resource
 // Actions: list, save, remove, check, update-title
 
-const ORG_ID = '9931cb42-e87e-42d4-b62b-156de98069e1';
+import { ORG_ID, ADMIN_USER_ID, requireTeam } from './_auth.js';
 
 async function supabaseRequest(url, method, body, serviceKey) {
   const headers = {
@@ -27,6 +27,9 @@ export default async function handler(req, res) {
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_KEY;
   if (!supabaseUrl || !serviceKey) return res.status(500).json({ error: 'Missing Supabase config' });
+
+  const user = await requireTeam(req, res);
+  if (!user) return;
 
   const base = supabaseUrl + '/rest/v1';
   const action = req.query.action;
@@ -59,7 +62,7 @@ export default async function handler(req, res) {
 
   // ── SAVE: add a new sermon to the library ─────────────────────────────────
   if (req.method === 'POST' && action === 'save') {
-    const { title, sermonDate, speaker, b2Url, opusUploadId, uploadedBy } = req.body;
+    const { title, sermonDate, speaker, b2Url, opusUploadId } = req.body;
     if (!title || !b2Url) return res.status(400).json({ error: 'Missing required fields' });
     const url = base + '/sermon_library';
     const result = await supabaseRequest(url, 'POST', {
@@ -69,7 +72,7 @@ export default async function handler(req, res) {
       speaker: speaker || null,
       b2_url: b2Url,
       opus_upload_id: opusUploadId || null,
-      uploaded_by: uploadedBy || null
+      uploaded_by: user.id
     }, serviceKey);
     if (!result.ok) return res.status(result.status).json({ error: 'Failed to save to library', detail: result.data });
     const saved = Array.isArray(result.data) ? result.data[0] : result.data;
@@ -80,6 +83,7 @@ export default async function handler(req, res) {
   if (req.method === 'PATCH' && action === 'update-title') {
     const { id, title } = req.body;
     if (!id || !title) return res.status(400).json({ error: 'Missing id or title' });
+    if (!/^[0-9a-zA-Z-]+$/.test(String(id))) return res.status(400).json({ error: 'Bad id' });
     const url = base + '/sermon_library?id=eq.' + id + '&org_id=eq.' + ORG_ID;
     const result = await supabaseRequest(url, 'PATCH', { title }, serviceKey);
     if (!result.ok) return res.status(result.status).json({ error: 'Failed to update title' });
@@ -88,8 +92,10 @@ export default async function handler(req, res) {
 
   // ── REMOVE: delete a sermon from the library ───────────────────────────────
   if (req.method === 'DELETE' && action === 'remove') {
+    if (user.id !== ADMIN_USER_ID) return res.status(403).json({ error: 'Only the admin can remove sermons' });
     const { id } = req.body;
     if (!id) return res.status(400).json({ error: 'Missing id' });
+    if (!/^[0-9a-zA-Z-]+$/.test(String(id))) return res.status(400).json({ error: 'Bad id' });
     const url = base + '/sermon_library?id=eq.' + id + '&org_id=eq.' + ORG_ID;
     const result = await supabaseRequest(url, 'DELETE', null, serviceKey);
     if (!result.ok) return res.status(result.status).json({ error: 'Failed to remove sermon' });

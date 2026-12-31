@@ -1,11 +1,16 @@
 // Backblaze B2 upload handler
 // Two actions: get-upload-url (get a URL to upload to) and confirm (verify upload succeeded)
 
+import { requireTeam } from './_auth.js';
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(200).end();
+
+  const user = await requireTeam(req, res);
+  if (!user) return;
 
   const keyId = process.env.B2_KEY_ID;
   const appKey = process.env.B2_APP_KEY;
